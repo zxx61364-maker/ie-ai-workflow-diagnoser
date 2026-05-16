@@ -46,14 +46,31 @@
 | [README.md](README.md) | 快速上手入口 | 第一次打开时先看 |
 | [ie-ai-use-methodology.md](framework/ie-ai-use-methodology.md) | 上位总纲，解释三大方法如何作用于 AI 使用全流程 | 想先看整套方法在解决什么问题时看 |
 | [ai-prompt-minimum-units.md](framework/ai-prompt-minimum-units.md) | 指令层子模块，解释如何在提示词层做动作分析 | 确认问题出在提示词结构时看 |
+| [ai-workflow-diagnostic-sheet.md](templates/ai-workflow-diagnostic-sheet.md) | AI 使用流程诊断表，把总纲变成可执行工作表 | 想把方法论用于真实任务时看 |
 | [component-card-template.yaml](templates/component-card-template.yaml) | 零件卡长期登记模板 | 开始积累个人组件库时看 |
 | [ai-workflow-cases.md](examples/ai-workflow-cases.md) | 全流程案例，展示任务流程、标准作业、浪费消除和提示词层案例 | 想看整套方法如何落地时看 |
 | [ab-tests.md](examples/ab-tests.md) | 指令层 A/B 对比、评分、实测记录 | 需要验证提示词子模块是否有效时看 |
 
 建议使用顺序：
 1. 先阅读 [ie-ai-use-methodology.md](framework/ie-ai-use-methodology.md)。
-2. 再阅读 [ai-prompt-minimum-units.md](framework/ai-prompt-minimum-units.md)。
-3. 再使用 [component-card-template.yaml](templates/component-card-template.yaml)。
-4. 最后查看 [examples](examples/)。
+2. 再用 [ai-workflow-diagnostic-sheet.md](templates/ai-workflow-diagnostic-sheet.md) 跑一个真实任务。
+3. 根据诊断结果，判断问题属于流程层、指令层还是复盘层。
+4. 如果问题落在指令层，再进入 [ai-prompt-minimum-units.md](framework/ai-prompt-minimum-units.md)。
+5. 如果要验证提示词改进，再进入 [ab-tests.md](examples/ab-tests.md)。
+6. 如果某个提示零件值得长期复用，再进入 [component-card-template.yaml](templates/component-card-template.yaml)。
+7. 如果填写或理解困难，再参考 [ai-workflow-cases.md](examples/ai-workflow-cases.md)。
 
 提示词最小功能零件只是子模块，不是总纲。总纲先回答的是：工业工程的三种方法如何优化 AI 使用流程；子模块才回答：当问题已经定位到对话 / 指令层时，提示词该怎么拆。
+
+## 任务结束后沉淀什么
+
+任务结束后，只允许沉淀三类资产：
+- SOP
+- 检查表
+- 零件卡
+
+简短决策规则：
+- 如果一组步骤可复用，沉淀为 SOP。
+- 如果一组输入项、验收点或浪费点需要反复检查，沉淀为检查表。
+- 如果某个提示词功能零件能跨任务复用，沉淀为零件卡。
+- 如果只是一次性材料、临时背景或具体输出，不沉淀。
