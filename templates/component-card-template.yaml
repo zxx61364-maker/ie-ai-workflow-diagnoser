@@ -1,0 +1,50 @@
+id: ""
+version: "1.0.0"
+name: ""
+category: ""
+purpose: ""
+effect: ""
+trigger_when:
+  - ""
+avoid_when:
+  - ""
+scenes:
+  - ""
+misuse:
+  - ""
+compatible_components:
+  - ""
+verification_questions:
+  - ""
+example_prompt_fragment: ""
+example_full_prompt: ""
+
+# category 推荐值：
+# - 任务目标
+# - 观察视角
+# - 关注对象
+# - 判断标准
+# - 表达力度
+# - 输出组织
+
+# 字段填写说明：
+# - id：稳定唯一标识，建议使用英文短横线命名，例如 reveal-hidden-assumptions。
+# - version：这张卡片自己的版本号，用于长期迭代，建议使用语义化版本。
+# - name：面向人阅读的零件名称。
+# - category：零件所属类别，只填一个主类别。
+# - purpose：写清这个零件解决什么控制问题。
+# - effect：写清它会让输出发生什么稳定变化。
+# - trigger_when：记录什么任务或信号一出现，就应该考虑启用这个零件。
+# - avoid_when：记录什么情况下不该使用，避免零件滥用。
+# - scenes：列出典型适用场景。
+# - misuse：记录常见空转方式、误用方式或副作用。
+# - compatible_components：只填能明显增强它效果的零件。
+# - verification_questions：写 2 到 5 个验收问题，用于判断这个零件是否真的起效。
+# - example_prompt_fragment：只展示这一块零件怎么写。
+# - example_full_prompt：展示它放进完整提示后的样子。
+
+# 填写原则：
+# 1. 一张卡只描述一个零件，不要把多个控制意图塞进同一张卡。
+# 2. trigger_when 和 avoid_when 要帮助你快速判断“该不该用”，而不只是解释概念。
+# 3. verification_questions 尽量写成能直接检查输出的问题，而不是抽象原则。
+# 4. example_full_prompt 优先使用标准骨架，方便后续复用和对比。
