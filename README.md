@@ -47,7 +47,10 @@
 | [ie-ai-use-methodology.md](framework/ie-ai-use-methodology.md) | 上位总纲，解释三大方法如何作用于 AI 使用全流程 | 想先看整套方法在解决什么问题时看 |
 | [ai-prompt-minimum-units.md](framework/ai-prompt-minimum-units.md) | 指令层子模块，解释如何在提示词层做动作分析 | 确认问题出在提示词结构时看 |
 | [ai-workflow-diagnostic-sheet.md](templates/ai-workflow-diagnostic-sheet.md) | AI 使用流程诊断表，把总纲变成可执行工作表 | 想把方法论用于真实任务时看 |
+| [ie-ai-use-methodology-mvp.md](framework/ie-ai-use-methodology-mvp.md) | 最小可用版，把总纲压缩成一套可直接试跑的步骤 | 想直接开跑而不想先读完整总纲时看 |
+| [ai-methodology-effect-validation.md](templates/ai-methodology-effect-validation.md) | 效果验证表，用于判断方法论是否真的有效 | 跑完真实任务后做效果验证时看 |
 | [component-card-template.yaml](templates/component-card-template.yaml) | 零件卡长期登记模板 | 开始积累个人组件库时看 |
+| [ai-methodology-pilot-tasks.md](examples/ai-methodology-pilot-tasks.md) | 三个第一轮试跑任务模板 | 不知道先拿什么任务验证时看 |
 | [ai-workflow-cases.md](examples/ai-workflow-cases.md) | 全流程案例，展示任务流程、标准作业、浪费消除和提示词层案例 | 想看整套方法如何落地时看 |
 | [ab-tests.md](examples/ab-tests.md) | 指令层 A/B 对比、评分、实测记录 | 需要验证提示词子模块是否有效时看 |
 

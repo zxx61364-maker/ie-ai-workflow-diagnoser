@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>AI 工作流诊断器 — 产品宣传片</title>
+<style>
+/* ═══════════════════════════════════════════════
+   SCROLL-DRIVEN PRODUCT PROMO FILM
+   All animation driven by scroll progress (0→1)
+   Auto-play = smooth auto-scroll
+   ═══════════════════════════════════════════════ */
+:root{
+  --bg:#060d17;--surface:rgba(255,255,255,0.055);--border:rgba(255,255,255,0.10);
+  --text:rgba(255,255,255,0.92);--muted:rgba(255,255,255,0.62);--faint:rgba(255,255,255,0.38);
+  --blue:#4dc9f6;--cyan:#22d3bb;--amber:#f59e0b;--red:#ef4444;
+  --fxl:clamp(36px,5.5vw,56px);--flg:clamp(24px,3.2vw,32px);
+  --fmd:clamp(18px,2.2vw,22px);--fsm:clamp(14px,1.4vw,16px);--fxs:clamp(12px,1.1vw,13px);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+html{
+  scrollbar-width:none;
+  background:var(--bg);color:var(--text);
+  font-family:"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+html::-webkit-scrollbar{display:none}
+
+body{background:var(--bg);min-height:100vh}
+
+/* ── SCROLL SPACER ── */
+#scroll-spacer{height:1500vh;pointer-events:none}
+
+/* ── STICKY STAGE ── */
+#stage{
+  position:sticky;top:0;width:100vw;height:100vh;overflow:hidden;z-index:1;
+}
+#stage::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse at 30% 8%,rgba(77,201,246,0.06),transparent 50%),
+    radial-gradient(ellipse at 72% 92%,rgba(34,211,187,0.04),transparent 50%);
+}
+
+/* ── SCENE BASE — all state set via inline styles from render() ── */
+.scene{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+}
+
+/* ── PROGRESS BAR ── */
+#pbar-wrap{position:absolute;top:0;left:0;right:0;height:2px;z-index:100;background:rgba(255,255,255,0.04)}
+#pbar{height:100%;width:0%;background:linear-gradient(90deg,var(--blue),var(--cyan))}
+#tcode{position:absolute;top:8px;right:16px;z-index:100;font-size:var(--fxs);font-weight:700;letter-spacing:0.06em;color:var(--faint);font-variant-numeric:tabular-nums}
+#phase-label{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:100;font-size:var(--fxs);font-weight:700;letter-spacing:0.08em;color:var(--faint);opacity:0;transition:opacity 0.4s}
+#phase-label.on{opacity:1}
+
+/* ── CONTROLS ── */
+#ctrls{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);z-index:100;display:flex;gap:10px}
+.ctrl{
+  padding:8px 18px;border-radius:999px;border:1px solid rgba(255,255,255,0.14);
+  background:rgba(255,255,255,0.05);color:var(--text);font-size:var(--fxs);font-weight:700;
+  cursor:pointer;font-family:inherit;backdrop-filter:blur(10px);transition:background 0.2s;
+}
+.ctrl:hover{background:rgba(255,255,255,0.12)}
+.ctrl.playing{background:rgba(77,201,246,0.12);border-color:rgba(77,201,246,0.3);color:var(--blue)}
+
+/* ═══════════ ACT 1 — CHAOS ═══════════ */
+#act1{flex-direction:column;gap:0}
+.chat-wrap{width:min(680px,88vw);position:relative;display:flex;flex-direction:column;gap:8px}
+.cb{
+  padding:13px 16px;border-radius:14px;max-width:84%;font-size:var(--fsm);line-height:1.55;font-weight:500;
+  position:relative;will-change:transform,opacity,left,top;
+}
+.cb.user{align-self:flex-end;text-align:right;background:rgba(77,201,246,0.12);border:1px solid rgba(77,201,246,0.2);color:var(--text)}
+.cb.ai{align-self:flex-start;background:rgba(255,255,255,0.055);border:1px solid rgba(255,255,255,0.07);color:var(--muted)}
+
+.wtag{
+  position:absolute;z-index:15;pointer-events:none;padding:10px 18px;border-radius:999px;
+  background:rgba(239,68,68,0.10);border:1.5px solid rgba(239,68,68,0.30);
+  color:var(--red);font-size:var(--fmd);font-weight:700;will-change:transform,opacity;
+}
+
+/* Task sphere — lives outside scene containers in #stage for cross-act morph */
+#sphere{
+  position:absolute;z-index:20;pointer-events:none;
+  border-radius:50%;width:150px;height:150px;
+  background:radial-gradient(circle at 38% 32%,rgba(239,68,68,0.55),rgba(180,30,30,0.92));
+  box-shadow:0 0 80px rgba(239,68,68,0.35),0 0 160px rgba(239,68,68,0.18),inset 0 0 36px rgba(255,255,255,0.04);
+  display:grid;place-items:center;font-size:var(--fmd);font-weight:800;color:#fff;text-align:center;
+  line-height:1.3;padding:18px;
+  opacity:0;transform:translate(-50%,-50%) scale(0.2);
+  left:50%;top:50%;
+  overflow:visible;
+}
+/* Inner energy disturbance */
+#sphere::before{
+  content:"";position:absolute;inset:8px;border-radius:50%;
+  background:radial-gradient(circle at 45% 40%,rgba(255,255,255,0.06),transparent 60%);
+  opacity:0;transition:opacity 0.6s;
+}
+#sphere.living::before{opacity:1;animation:coreShift 2.5s ease-in-out infinite}
+@keyframes coreShift{
+  0%,100%{transform:scale(1) translate(0,0);opacity:0.5}
+  33%{transform:scale(1.08) translate(2px,-2px);opacity:0.8}
+  66%{transform:scale(0.94) translate(-1px,1px);opacity:0.4}
+}
+/* Orbiting ring */
+.sphere-ring{
+  position:absolute;inset:-12px;border-radius:50%;
+  border:1.5px solid rgba(239,68,68,0.25);
+  opacity:0;pointer-events:none;
+  animation:ringOrbit 3s linear infinite;
+}
+@keyframes ringOrbit{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+/* Surface crack lines */
+.sphere-crack{
+  position:absolute;pointer-events:none;
+  background:rgba(255,255,255,0.12);border-radius:1px;
+  transform-origin:left center;opacity:0;
+}
+
+#sphere.pulse{animation:spherePulse 1.2s ease-in-out infinite}
+@keyframes spherePulse{
+  0%,100%{box-shadow:0 0 80px rgba(239,68,68,0.35),0 0 160px rgba(239,68,68,0.18),inset 0 0 36px rgba(255,255,255,0.04)}
+  50%{box-shadow:0 0 120px rgba(239,68,68,0.55),0 0 220px rgba(239,68,68,0.28),inset 0 0 50px rgba(255,255,255,0.08)}
+}
+
+/* Sphere fracture shards */
+.shard{
+  position:absolute;z-index:21;pointer-events:none;
+  width:12px;height:3px;border-radius:2px;
+  background:var(--red);opacity:0;
+}
+
+/* ═══════════ ACT 2 — SIX QUESTIONS ═══════════ */
+#act2{flex-direction:column;align-items:center;gap:0}
+.a2-inner{width:min(980px,92vw);display:flex;flex-direction:column;align-items:center;gap:16px}
+.a2-title{font-size:var(--flg);font-weight:800;letter-spacing:0.02em;text-align:center}
+
+.sq-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%}
+.sq-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px 14px;min-height:100px;
+  will-change:transform,opacity,border-color,box-shadow,clip-path;
+  position:relative;overflow:hidden;
+}
+/* Trace border animation on reveal */
+.sq-card::after{
+  content:"";position:absolute;inset:0;border-radius:18px;pointer-events:none;
+  border:1.5px solid transparent;
+  transition:border-color 0.6s ease;
+}
+.sq-card.tracing::after{
+  border-color:rgba(77,201,246,0.5);
+  animation:borderTrace 0.9s ease-out forwards;
+}
+@keyframes borderTrace{
+  0%{clip-path:inset(0 0 0 0);border-color:rgba(77,201,246,0.7)}
+  100%{clip-path:inset(0 0 0 0);border-color:rgba(77,201,246,0)}
+}
+.sq-card.highlight{border-color:rgba(77,201,246,0.28);box-shadow:0 0 20px rgba(77,201,246,0.07);background:rgba(77,201,246,0.04)}
+.sq-num{font-size:var(--fxs);font-weight:700;color:var(--blue);letter-spacing:0.05em;margin-bottom:5px}
+.sq-q{font-size:var(--fmd);font-weight:700;color:var(--text);line-height:1.35;margin-bottom:6px}
+.sq-a{font-size:var(--fsm);line-height:1.5;color:var(--muted)}
+
+/* ═══════════ ACT 3 — FLOW DIAGNOSIS ═══════════ */
+#act3{flex-direction:column;align-items:center;gap:0}
+.a3-inner{width:min(960px,92vw);display:flex;flex-direction:column;align-items:center;gap:14px}
+.a3-title{font-size:var(--flg);font-weight:800;letter-spacing:0.02em;text-align:center}
+.scan-label{font-size:var(--fmd);font-weight:700;text-align:center}
+
+.flow-box{
+  position:relative;width:100%;
+  background:var(--surface);border:1px solid var(--border);border-radius:20px;
+  padding:22px 14px;will-change:transform,opacity;
+}
+.flow-row{display:flex;justify-content:space-between;align-items:flex-start;gap:5px;flex-wrap:wrap;position:relative;z-index:3}
+
+.fn{
+  flex:1;min-width:85px;max-width:135px;padding:10px 7px;border-radius:14px;text-align:center;
+  font-size:var(--fsm);font-weight:700;background:rgba(255,255,255,0.04);
+  border:2px solid rgba(255,255,255,0.10);color:var(--text);position:relative;z-index:2;
+  will-change:transform,opacity,border-color,background,box-shadow,color;
+}
+.fn.warn{border-color:rgba(245,158,11,0.55);background:rgba(245,158,11,0.10);box-shadow:0 0 18px rgba(245,158,11,0.18)}
+.fn.bad{border-color:rgba(239,68,68,0.55);background:rgba(239,68,68,0.12);box-shadow:0 0 20px rgba(239,68,68,0.22);color:var(--red)}
+/* Hit ripple */
+.fn.ripple::before{
+  content:"";position:absolute;inset:-4px;border-radius:18px;
+  border:2px solid currentColor;opacity:1;
+  animation:rippleOut 0.7s ease-out forwards;pointer-events:none;
+}
+@keyframes rippleOut{0%{inset:-4px;opacity:1}100%{inset:-18px;opacity:0}}
+.fn-sub{display:block;font-size:var(--fxs);color:var(--faint);margin-top:2px;font-weight:500}
+
+#scan-beam{
+  position:absolute;left:8px;right:8px;height:2.5px;z-index:5;pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+  box-shadow:0 0 14px rgba(34,211,187,0.45);
+}
+
+.rule-strip{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.rt{padding:7px 13px;border-radius:999px;font-size:var(--fsm);font-weight:700;letter-spacing:0.02em}
+.rt.w{background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.28);color:var(--amber)}
+.rt.d{background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.28);color:var(--red)}
+
+/* Mapping labels (sixq → flow) */
+.map-label{
+  position:absolute;z-index:6;pointer-events:none;
+  font-size:11px;font-weight:700;color:var(--cyan);
+  white-space:nowrap;text-align:center;
+  opacity:0;transition:opacity 0.3s ease;
+}
+/* Individual mapping beam from Q card to flow node */
+.map-beam{
+  position:absolute;z-index:28;pointer-events:none;
+  height:1.5px;background:linear-gradient(90deg,var(--cyan),var(--blue));
+  box-shadow:0 0 8px rgba(34,211,187,0.5);
+  transform-origin:left center;opacity:0;
+  border-radius:1px;
+}
+.map-beam-tip{
+  position:absolute;z-index:29;pointer-events:none;
+  width:6px;height:6px;border-radius:50%;
+  background:var(--cyan);box-shadow:0 0 10px var(--cyan);
+  opacity:0;
+}
+/* Individual Q→node label badge */
+.map-badge{
+  position:absolute;z-index:29;pointer-events:none;
+  padding:3px 8px;border-radius:8px;
+  font-size:10px;font-weight:700;white-space:nowrap;
+  background:rgba(34,211,187,0.12);border:1px solid rgba(34,211,187,0.3);
+  color:var(--cyan);opacity:0;
+}
+
+/* ═══════════ ACT 4 — PRODUCT UI ═══════════ */
+#act4{align-items:flex-start;padding-top:24px}
+.pui{
+  width:min(1000px,92vw);background:rgba(255,255,255,0.035);
+  border:1px solid rgba(255,255,255,0.09);border-radius:22px;overflow:hidden;
+  will-change:transform,opacity;
+}
+.pui-bar{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid rgba(255,255,255,0.06);background:rgba(0,0,0,0.25)}
+.pui-dots{display:flex;gap:5px}.pui-dots span{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,0.18)}
+.pui-name{font-size:var(--fsm);font-weight:700;color:var(--text);margin-left:6px}
+.pui-body{display:grid;grid-template-columns:0.9fr 1.1fr;gap:16px;padding:18px 20px}
+.pui-left{display:flex;flex-direction:column;gap:10px}
+.pui-input{width:100%;padding:11px 13px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:var(--text);font-size:var(--fsm);font-family:inherit;resize:none;min-height:42px;outline:none}
+.pui-input::placeholder{color:rgba(255,255,255,0.28)}
+.pui-btns{display:flex;gap:8px;flex-wrap:wrap}
+.pui-btn{padding:9px 16px;border-radius:999px;border:none;font-size:var(--fsm);font-weight:700;font-family:inherit}
+.pui-btn.pri{background:linear-gradient(135deg,var(--blue),var(--cyan));color:#060d17}
+.pui-btn.sec{background:rgba(255,255,255,0.07);color:var(--text);border:1px solid rgba(255,255,255,0.12)}
+.pui-status{font-size:var(--fxs);line-height:1.5;color:var(--muted);padding:8px 12px;border-radius:10px;background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.05)}
+.pui-canvas{background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:14px;display:grid;place-items:center;font-size:var(--fxs);color:var(--faint);min-height:140px;text-align:center;position:relative;overflow:hidden}
+
+.mini-flow{display:flex;gap:2px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:10px;font-weight:700}
+.mf-node{padding:2px 6px;border-radius:5px;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.05);white-space:nowrap}
+.mf-node.mw{border-color:rgba(245,158,11,0.65);background:rgba(245,158,11,0.12);color:var(--amber)}
+.mf-node.md{border-color:rgba(239,68,68,0.65);background:rgba(239,68,68,0.12);color:var(--red)}
+.mf-arr{color:rgba(255,255,255,0.18);font-size:8px}
+
+.pui-results{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 20px 18px}
+.prc{background:rgba(255,255,255,0.045);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:16px;min-height:100px}
+.prc h3{font-size:var(--fxs);font-weight:700;color:var(--faint);margin-bottom:6px}
+.prc .big{font-size:var(--fmd);font-weight:800;line-height:1.3;margin-bottom:4px}
+.prc p{font-size:var(--fxs);line-height:1.5;color:var(--muted)}
+
+/* ═══════════ FINALE ═══════════ */
+#finale{
+  position:absolute;inset:0;z-index:50;
+  display:grid;place-items:center;
+  background:rgba(6,13,23,0.8);backdrop-filter:blur(16px);
+}
+.fin-content{text-align:center;max-width:700px}
+.fin-content h1{font-size:var(--fxl);font-weight:800;line-height:1.12;letter-spacing:-0.03em;margin-bottom:12px}
+.fin-content h1 em{font-style:normal;color:var(--cyan)}
+.fin-sub{font-size:var(--fmd);color:var(--muted);line-height:1.6;margin-bottom:22px}
+.fin-tags{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.fin-tag{padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,0.13);font-size:var(--fsm);font-weight:700;color:var(--text);background:rgba(255,255,255,0.04)}
+
+/* ═══════════ LIGHT DOTS (morph layer) ═══════════ */
+.light-dot{
+  position:absolute;z-index:30;pointer-events:none;
+  width:8px;height:8px;border-radius:50%;
+  background:var(--cyan);box-shadow:0 0 12px var(--cyan),0 0 24px rgba(34,211,187,0.5);
+}
+
+/* ═══════════ RESPONSIVE ═══════════ */
+@media(max-width:860px){
+  .sq-grid{grid-template-columns:repeat(2,1fr)}
+  .flow-row{gap:3px}.fn{min-width:58px;padding:8px 5px;font-size:12px}.fn-sub{font-size:10px}
+  .pui-body{grid-template-columns:1fr}.pui-results{grid-template-columns:1fr}
+  .fin-content h1{font-size:30px}.chat-wrap{width:94vw}
+}
+@media(max-width:500px){.sq-grid{grid-template-columns:1fr}.flow-row{flex-direction:column}}
+</style>
+</head>
+<body>
+
+<div id="stage">
+
+  <!-- PROGRESS + INFO -->
+  <div id="pbar-wrap"><div id="pbar"></div></div>
+  <div id="tcode">00:00</div>
+  <div id="phase-label"></div>
+
+  <!-- ═══════ ACT 1: CHAOS ═══════ -->
+  <div class="scene" id="act1">
+    <div class="chat-wrap" id="chatWrap">
+      <div class="cb user" data-cb="u">帮我做一个求职软件</div>
+      <div class="cb ai" data-cb="a1">好的！求职软件需要职位发布、简历管理、搜索匹配、消息通知、企业管理后台…我来列技术方案…</div>
+      <div class="cb ai" data-cb="a2">前端 React + Vite，后端 Node.js + MySQL，还需要用户系统、权限管理、文件上传…</div>
+      <div class="cb ai" data-cb="a3">数据库设计：users表、jobs表、resumes表、applications表、companies表…还有消息表、日志表…</div>
+      <div class="cb ai" data-cb="a4">再加智能推荐算法、数据分析仪表盘、实时协作、移动端适配、国际化支持…</div>
+      <div class="cb ai" data-cb="a5">还有支付对接、短信验证、SEO优化、CDN部署、监控告警…</div>
+      <div class="cb ai" data-cb="a6">等下，你要web版还是小程序？B2C还是B2B？国内还是海外？要不要AI匹配？…</div>
+    </div>
+    <div class="wtag" id="w1" style="top:7%;left:5%">⚠ 范围过大</div>
+    <div class="wtag" id="w2" style="top:18%;right:4%">⚠ 输出跑偏</div>
+    <div class="wtag" id="w3" style="bottom:24%;left:6%">⚠ 反复返工</div>
+    <div class="wtag" id="w4" style="bottom:7%;right:5%">⚠ 验收不清</div>
+  </div>
+
+  <!-- Task sphere — lives outside scene containers for cross-act morph -->
+  <div id="sphere">模糊任务<br>求职软件</div>
+
+  <!-- ═══════ ACT 2: SIX QUESTIONS ═══════ -->
+  <div class="scene" id="act2">
+    <div class="a2-inner">
+      <div class="a2-title" id="a2title">六问诊断舱 · 任务拆解</div>
+      <div class="sq-grid" id="sqGrid">
+        <div class="sq-card" data-sq="0"><div class="sq-num">Q1</div><div class="sq-q">任务是什么？</div><div class="sq-a">求职管理软件 MVP — 先做最小可用版本，聚焦求职者端核心流程。</div></div>
+        <div class="sq-card" data-sq="1"><div class="sq-num">Q2</div><div class="sq-q">流程如何拆？</div><div class="sq-a">目标用户 → 痛点梳理 → 功能优先级 → 数据字段 → 页面流程 → 验收标准。</div></div>
+        <div class="sq-card" data-sq="2"><div class="sq-num">Q3</div><div class="sq-q">每步谁做？</div><div class="sq-a">人定边界、判优先级、验收结果；AI 拆结构、出清单、生成草稿。</div></div>
+        <div class="sq-card" data-sq="3"><div class="sq-num">Q4</div><div class="sq-q">交接标准是什么？</div><div class="sq-a">输入：用户场景 + 痛点 + 边界。输出：功能清单 + 字段表 + 验收点。</div></div>
+        <div class="sq-card" data-sq="4"><div class="sq-num">Q5</div><div class="sq-q">哪里有浪费？</div><div class="sq-a">范围过大 · 输出跑偏 · 反复返工 · 验收不清 — 四个浪费点全部命中。</div></div>
+        <div class="sq-card" data-sq="5"><div class="sq-num">Q6</div><div class="sq-q">如何标准化？</div><div class="sq-a">沉淀需求检查表 · MVP 功能筛选 SOP · 验收零件卡，可跨任务复用。</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ ACT 3: FLOW DIAGNOSIS ═══════ -->
+  <div class="scene" id="act3">
+    <div class="a3-inner">
+      <div class="a3-title" id="a3title">六问驱动流程诊断</div>
+      <div class="scan-label" id="scanLabel">规则扫描中…</div>
+      <div class="flow-box" id="flowBox">
+        <div id="scan-beam"></div>
+        <div class="flow-row" id="flowRow">
+          <div class="fn" data-fn="task">任务定义<span class="fn-sub">Step 1</span></div>
+          <div class="fn" data-fn="context">上下文准备<span class="fn-sub">Step 2</span></div>
+          <div class="fn" data-fn="instruction">指令输入<span class="fn-sub">Step 3</span></div>
+          <div class="fn" data-fn="output">AI 输出<span class="fn-sub">Step 4</span></div>
+          <div class="fn" data-fn="judgment">人工判断<span class="fn-sub">Step 5</span></div>
+          <div class="fn" data-fn="review">修正复盘<span class="fn-sub">Step 6</span></div>
+        </div>
+      </div>
+      <div class="rule-strip" id="ruleStrip">
+        <span class="rt w" id="r01">R01 任务定义过短</span>
+        <span class="rt d" id="r02">R02 交接标准缺失</span>
+        <span class="rt w" id="r05">R05 指令或输出格式问题</span>
+        <span class="rt w" id="r03">R03 缺少复盘沉淀</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ ACT 4: PRODUCT UI ═══════ -->
+  <div class="scene" id="act4">
+    <div class="pui" id="productUI">
+      <div class="pui-bar">
+        <div class="pui-dots"><span></span><span></span><span></span></div>
+        <div class="pui-name">AI 工作流诊断器</div>
+      </div>
+      <div class="pui-body">
+        <div class="pui-left">
+          <textarea class="pui-input" id="puiInput" placeholder="我想用 AI 做什么？" readonly>我想做一个求职软件</textarea>
+          <div class="pui-btns">
+            <button class="pui-btn pri" id="puiBtnGen">生成初版流程</button>
+            <button class="pui-btn sec" id="puiBtnDiag">生成诊断</button>
+          </div>
+          <div class="pui-status" id="puiStatus">六问已自动填充 · 点击"生成诊断"查看结果</div>
+        </div>
+        <div class="pui-canvas" id="puiCanvas">
+          <span id="canvasMsg">流程 Canvas — 等待诊断</span>
+          <div class="mini-flow" id="miniFlow">
+            <span class="mf-node mw">任务定义</span><span class="mf-arr">→</span>
+            <span class="mf-node">上下文</span><span class="mf-arr">→</span>
+            <span class="mf-node md">指令输入</span><span class="mf-arr">→</span>
+            <span class="mf-node mw">AI 输出</span><span class="mf-arr">→</span>
+            <span class="mf-node md">人工判断</span><span class="mf-arr">→</span>
+            <span class="mf-node md">修正复盘</span>
+          </div>
+        </div>
+      </div>
+      <div class="pui-results" id="puiResults">
+        <div class="prc" id="prc1"><h3>当前问题层级</h3><div class="big" style="color:#f59e0b">流程层 + 指令层 + 复盘层</div><p>跨三层问题 — 不仅是提示词，任务定义、交接和复盘都需关注。</p></div>
+        <div class="prc" id="prc2"><h3>关键风险点</h3><div class="big" style="color:#ef4444">范围过大 / 反复返工 / 验收不清</div><p>三个浪费类型同时命中，需优先补齐流程骨架再优化局部。</p></div>
+        <div class="prc" id="prc3"><h3>下一步建议</h3><div class="big" style="color:#22d3bb">先补交接标准，再优化提示词</div><p>不要急着改 prompt，先把输入/输出验收点写清楚，流程稳了再调指令。</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ FINALE ═══════ -->
+  <div id="finale">
+    <div class="fin-content">
+      <h1>AI 工作流诊断器</h1>
+      <div class="fin-sub">把模糊任务变成可诊断流程<br><em>先诊断流程，再优化提示词</em></div>
+      <div class="fin-tags">
+        <span class="fin-tag">动作分析</span><span class="fin-tag">标准作业</span><span class="fin-tag">浪费消除</span><span class="fin-tag">六问诊断</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ CONTROLS ═══════ -->
+  <div id="ctrls">
+    <button class="ctrl" id="ctrlAuto" title="自动播放">▶ Auto Play</button>
+    <button class="ctrl" id="ctrlReset" title="回到顶部">⟳ 重置</button>
+  </div>
+
+  <!-- Mapping label (sixq → flow nodes) -->
+  <div id="mappingLabel" style="position:absolute;z-index:25;pointer-events:none;
+    left:50%;top:50%;transform:translate(-50%,-50%);
+    font-size:var(--flg);font-weight:800;color:var(--cyan);
+    text-align:center;opacity:0;text-shadow:0 0 24px rgba(34,211,187,0.4);">
+    六问输入 → 流程节点定位
+  </div>
+  <!-- Mapping beams container -->
+  <div id="mappingBeams" style="position:absolute;inset:0;z-index:27;pointer-events:none"></div>
+</div><!-- /stage -->
+
+<div id="scroll-spacer"></div>
+
+<script>
+(function(){
+  const $=s=>document.getElementById(s);
+  const Q=(s,c)=>(c||document).querySelector(s);
+  const QA=(s,c)=>[...(c||document).querySelectorAll(s)];
+
+  /* ── STATE ── */
+  let autoPlaying=false,autoRaf=null;
+  const AUTO_DURATION=130;
+  let lastKnownProgress=0;
+  let lightDots=[],bubbleOrigins=[],mappingBeams=[];
+  let shardsSpawned=false,originsCaptured=false,sphereRingAdded=false,sphereCracksAdded=false;
+  let mappingDotsSpawned=false,mappingBeamsShown=false;
+
+  /* ── ELEMENT REFS ── */
+  const stage=$('stage'),spacer=$('scroll-spacer');
+  const pbar=$('pbar'),tcode=$('tcode'),phaseLabel=$('phase-label');
+  const ctrlAuto=$('ctrlAuto'),ctrlReset=$('ctrlReset');
+  const act1=$('act1'),act2=$('act2'),act3=$('act3'),act4=$('act4'),finale=$('finale');
+  const cbs=QA('.cb'),w1=$('w1'),w2=$('w2'),w3=$('w3'),w4=$('w4'),sphere=$('sphere');
+  const a2title=$('a2title'),sqCards=QA('.sq-card'),sqQs=QA('.sq-q'),sqAs=QA('.sq-a');
+  const a3title=$('a3title'),scanLabel=$('scanLabel'),scanBeam=$('scan-beam');
+  const flowBox=$('flowBox'),flowNodes=QA('.fn');
+  const r01=$('r01'),r02=$('r02'),r05=$('r05'),r03=$('r03');
+  const productUI=$('productUI'),puiBtnGen=$('puiBtnGen'),puiBtnDiag=$('puiBtnDiag'),puiStatus=$('puiStatus');
+  const canvasMsg=$('canvasMsg'),miniFlow=$('miniFlow');
+  const prc1=$('prc1'),prc2=$('prc2'),prc3=$('prc3');
+  const mappingLabel=$('mappingLabel'),mappingBeamsEl=$('mappingBeams');
+
+  /* ── HELPERS ── */
+  function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v))}
+  function lerp(a,b,t){return a+(b-a)*t}
+  function smoothstep(t){return t<0.5?2*t*t:-1+(4-2*t)*t}
+  function zone(p,s,e){return clamp((p-s)/((e-s)||0.001),0,1)}
+  function easeOut(t){return 1-Math.pow(1-t,3)}
+  function getProgress(){return clamp(window.scrollY/Math.max(1,spacer.offsetHeight-window.innerHeight),0,1)}
+  function fmtTime(s){const m=Math.floor(s/60),sec=Math.floor(s%60);return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')}
+
+  function setSceneVis(el,vis,op,z,filter,transform){
+    el.style.visibility=vis;el.style.opacity=op;el.style.zIndex=z;
+    el.style.filter=filter||'none';el.style.transform=transform||'none';
+  }
+  function sceneActive(el){setSceneVis(el,'visible','1','10')}
+  function sceneHidden(el){setSceneVis(el,'hidden','0','0')}
+
+  /* ── LIGHT DOTS ── */
+  function clearLightDots(){lightDots.forEach(d=>d.remove());lightDots=[];}
+  function spawnLightDot(sx,sy,ex,ey){
+    const dot=document.createElement('div');dot.className='light-dot';
+    dot.style.left=sx+'px';dot.style.top=sy+'px';
+    stage.appendChild(dot);lightDots.push(dot);
+    return dot;
+  }
+
+  /* ── MAPPING BEAMS ── */
+  function clearMappingBeams(){
+    mappingBeams.forEach(b=>{if(b.beam)b.beam.remove();if(b.tip)b.tip.remove();if(b.badge)b.badge.remove()});
+    mappingBeams=[];mappingBeamsShown=false;
+  }
+  function createMappingBeam(cardIdx,fnKey,qLabel){
+    const cardEl=sqCards[cardIdx],nodeEl=Q('[data-fn="'+fnKey+'"]');
+    if(!cardEl||!nodeEl)return null;
+    const cr=cardEl.getBoundingClientRect(),nr=nodeEl.getBoundingClientRect();
+    const sx=cr.left+cr.width/2,sy=cr.top+cr.height/2;
+    const ex=nr.left+nr.width/2,ey=nr.top+nr.height/2;
+    const dx=ex-sx,dy=ey-sy,dist=Math.sqrt(dx*dx+dy*dy),angle=Math.atan2(dy,dx)*180/Math.PI;
+    const beam=document.createElement('div');beam.className='map-beam';
+    beam.style.left=sx+'px';beam.style.top=sy+'px';beam.style.width=dist+'px';beam.style.transform='rotate('+angle+'deg)';
+    mappingBeamsEl.appendChild(beam);
+    const tip=document.createElement('div');tip.className='map-beam-tip';
+    tip.style.left=ex+'px';tip.style.top=ey+'px';mappingBeamsEl.appendChild(tip);
+    const badge=document.createElement('div');badge.className='map-badge';
+    badge.textContent=qLabel+' → '+nodeEl.textContent.replace(/Step\s*\d+/,'').trim();
+    badge.style.left=((sx+ex)/2-40)+'px';badge.style.top=((sy+ey)/2-16)+'px';
+    mappingBeamsEl.appendChild(badge);
+    return {beam,tip,badge,cardIdx,fnKey};
+  }
+
+  /* ═══════════════════════════════════════════════════════════════
+     RENDER(PROGRESS)
+     Zones: 0.00-0.20 Act1 | 0.20-0.46 Act2 | 0.46-0.56 Map
+            0.56-0.78 Act3 | 0.78-0.94 Act4 | 0.94-1.00 Finale
+     ═══════════════════════════════════════════════════════════════ */
+  function render(p){
+    p=clamp(p,0,1);lastKnownProgress=p;
+    pbar.style.width=(p*100)+'%';tcode.textContent=fmtTime(p*AUTO_DURATION);
+
+    /* ═══════ ACT 1: CHAOS (0.00–0.20) ═══════ */
+    if(p<0.18)sceneActive(act1);
+    else if(p<0.20){
+      const ez=zone(p,0.18,0.20);
+      setSceneVis(act1,'visible',String(1-ez),'5','blur('+(ez*10)+'px)','scale('+(1+ez*0.05)+')');
+    }else sceneHidden(act1);
+
+    if(p<0.20){
+      // PHASE A: Chat bubbles appear (0.00-0.05)
+      cbs.forEach((cb,i)=>{
+        const bz=zone(p,i*0.007,i*0.007+0.018);
+        if(p<0.09){cb.style.opacity=String(clamp(bz,0,1));cb.style.transform='translateY('+((1-bz)*14)+'px)';cb.style.position='';cb.style.left='';cb.style.top='';cb.style.margin=''}
+      });
+
+      // PHASE B: Warning tags (0.05-0.075)
+      const tags=[w1,w2,w3,w4];
+      tags.forEach((w,i)=>{
+        const wz=zone(p,0.050+i*0.006,0.058+i*0.006);
+        if(p<0.10){w.style.opacity=String(clamp(wz,0,1));w.style.transform='scale('+lerp(0.7,1,clamp(wz,0,1))+')'}
+      });
+
+      // PHASE C: PAUSE (0.075-0.100) — all fully visible
+
+      // Capture origins
+      if(!originsCaptured&&p>0.06){
+        bubbleOrigins=cbs.map(cb=>{const r=cb.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}});
+        originsCaptured=true;
+      }
+
+      // PHASE D: SUCTION MORPH (0.100-0.145)
+      const suck=zone(p,0.100,0.145);
+      if(suck>0){
+        const cx=window.innerWidth/2,cy=window.innerHeight/2;
+        cbs.forEach((cb,i)=>{
+          const es=smoothstep(suck);
+          cb.style.position='fixed';cb.style.margin='0';
+          const orig=bubbleOrigins[i]||{x:cx,y:cy};
+          cb.style.left=lerp(orig.x,cx,es)+'px';cb.style.top=lerp(orig.y,cy,es)+'px';
+          cb.style.transform='scale('+lerp(1,0.06,es)+') rotate('+(es*35*(i%2?1:-1))+'deg)';
+          cb.style.opacity=String(lerp(1,0.03,es));cb.style.filter='blur('+(es*8)+'px)';
+        });
+        tags.forEach(w=>{
+          w.style.opacity=String(clamp(1-suck*1.3,0,1));w.style.transform='scale('+lerp(1,0.25,smoothstep(suck))+')';w.style.filter='blur('+(suck*6)+'px)';
+        });
+      }
+
+      // PHASE E: SPHERE EMERGE + LIFE (0.130-0.200)
+      const se=zone(p,0.130,0.160);
+      sphere.style.opacity=String(clamp(se,0,1));
+      sphere.style.transform='translate(-50%,-50%) scale('+lerp(0.2,1,smoothstep(se))+')';
+      sphere.style.left='50%';sphere.style.top='50%';
+      sphere.style.filter=p>0.17&&p<0.20?'blur('+(zone(p,0.17,0.20)*3)+'px)':'none';
+
+      if(p>=0.145){
+        sphere.classList.add('pulse','living');
+        if(!sphereRingAdded&&p<0.19){
+          const ring=document.createElement('div');ring.className='sphere-ring';
+          sphere.appendChild(ring);requestAnimationFrame(()=>{ring.style.opacity='0.6'});sphereRingAdded=true;
+        }
+        if(!sphereCracksAdded&&p>0.15){
+          for(let i=0;i<5;i++){
+            const ck=document.createElement('div');ck.className='sphere-crack';
+            const ang=(i/5)*Math.PI*2,len=18+Math.random()*32;
+            ck.style.cssText='left:'+(50+Math.cos(ang)*18)+'px;top:'+(50+Math.sin(ang)*18)+'px;width:'+len+'px;height:'+(0.5+Math.random())+'px;transform:rotate('+(ang*180/Math.PI+Math.random()*30)+'deg);opacity:'+(0.15+Math.random()*0.3);
+            sphere.appendChild(ck);
+          }
+          sphereCracksAdded=true;
+        }
+        if(!shardsSpawned){
+          for(let i=0;i<7;i++){
+            const sh=document.createElement('div');sh.className='shard';
+            const ang=(i/7)*Math.PI*2,dist=38+Math.random()*42;
+            sh.style.cssText='position:absolute;width:'+(8+Math.random()*12)+'px;height:'+(2+Math.random()*3)+'px;border-radius:2px;background:var(--red);left:'+(50+Math.cos(ang)*dist)+'px;top:'+(50+Math.sin(ang)*dist)+'px;opacity:'+(0.25+Math.random()*0.4)+';transform:rotate('+Math.random()*60+'deg)';
+            sphere.appendChild(sh);
+          }
+          shardsSpawned=true;
+        }
+      }else{sphere.classList.remove('pulse','living')}
+    }
+
+    /* ═══════ ACT 2: SIX QUESTIONS (0.20–0.46) ═══════ */
+    if(p>=0.20&&p<0.44)sceneActive(act2);
+    else if(p>=0.44&&p<0.46){
+      const ez=zone(p,0.44,0.46);
+      setSceneVis(act2,'visible',String(1-ez),'5','blur('+(ez*10)+'px)','scale('+(1+ez*0.05)+')');
+    }else sceneHidden(act2);
+
+    if(p>=0.20&&p<0.47){
+      a2title.style.opacity=String(clamp(zone(p,0.215,0.230),0,1));
+      a2title.style.transform='translateY('+((1-zone(p,0.215,0.230))*10)+'px)';
+
+      if(p<0.25){
+        sphere.style.opacity=String(clamp(1-(p-0.20)*15,0.2,0.75));
+        sphere.style.left='50%';sphere.style.top=lerp(50,7,zone(p,0.205,0.235))+'%';
+        sphere.style.transform='translate(-50%,-50%) scale(0.4)';
+        sphere.classList.remove('pulse','living');
+      }else{sphere.style.opacity='0'}
+
+      // Cinematic card entrance: clip-path reveal + border trace
+      sqCards.forEach((card,i)=>{
+        const ez=zone(p,0.235+i*0.018,0.240+i*0.018+0.035);
+        const ev=easeOut(ez);
+        card.style.opacity=String(clamp(ez*1.3,0,1));
+        const cp=100-ev*100;
+        card.style.clipPath='inset('+(cp/2)+'% '+(cp/2)+'% round 18px)';
+        card.style.transform='scale('+lerp(0.85,1,ev)+') rotateX('+((1-ev)*8)+'deg)';
+        if(ez>0.9&&!card.dataset.traced0){card.classList.add('tracing');card.dataset.traced0='1';setTimeout(()=>card.classList.remove('tracing'),900)}
+      });
+
+      // Q then A, wider spacing
+      const qStarts=[0.270,0.295,0.320,0.345,0.370,0.395];
+      sqCards.forEach((card,i)=>{
+        const st=qStarts[i];
+        const qz=zone(p,st,st+0.018),az=zone(p,st+0.014,st+0.050);
+        sqQs[i].style.opacity=String(clamp(qz,0,1));sqQs[i].style.transform='translateX('+((1-clamp(qz,0,1))*10)+'px)';
+        sqAs[i].style.opacity=String(clamp(az,0,1));sqAs[i].style.transform='translateY('+((1-clamp(az,0,1))*8)+'px)';
+        card.classList.toggle('highlight',az>0.5);
+      });
+    }
+
+    /* ═══════ MAPPING ZONE: SIXQ → FLOW (0.46–0.56) ═══════ */
+    mappingLabel.style.opacity=String(clamp(zone(p,0.465,0.480),0,1));
+
+    const bStart=0.480;
+    if(p>=bStart&&p<bStart+0.075&&!mappingBeamsShown){
+      const beamDefs=[
+        {card:0,fn:'task',label:'Q1'},{card:1,fn:'context',label:'Q2'},
+        {card:2,fn:'output',label:'Q3'},{card:2,fn:'judgment',label:'Q3'},
+        {card:3,fn:'context',label:'Q4'},{card:3,fn:'judgment',label:'Q4'},
+        {card:4,fn:'instruction',label:'Q5'},{card:4,fn:'output',label:'Q5'},{card:4,fn:'review',label:'Q5'},
+        {card:5,fn:'review',label:'Q6'},
+      ];
+      beamDefs.forEach((def,i)=>{
+        const t0=bStart+i*0.007;
+        if(p>=t0&&!mappingBeams.find(b=>b.cardIdx===def.card&&b.fnKey===def.fn)){
+          const bObj=createMappingBeam(def.card,def.fn,def.label);
+          if(bObj)mappingBeams.push(bObj);
+        }
+      });
+      mappingBeams.forEach((b,i)=>{
+        const t0=bStart+i*0.007,bz=zone(p,t0,t0+0.015);
+        if(b.beam)b.beam.style.opacity=String(clamp(bz,0,1));
+        if(b.tip)b.tip.style.opacity=String(clamp(bz>0.6?1:0,0,1));
+        if(b.badge)b.badge.style.opacity=String(clamp(bz>0.7?zone(p,t0+0.008,t0+0.025):0,0,1));
+      });
+      mappingBeamsShown=true;
+    }
+    if(p>=0.548&&p<0.558){mappingLabel.textContent='六问输入 → 流程节点定位';mappingLabel.style.opacity='1'}
+    if(p>=0.555){
+      const fz=zone(p,0.555,0.565);
+      mappingBeams.forEach(b=>{if(b.beam)b.beam.style.opacity=String(clamp(1-fz,0,1));if(b.tip)b.tip.style.opacity=String(clamp(1-fz,0,1));if(b.badge)b.badge.style.opacity=String(clamp(1-fz,0,1))});
+      mappingLabel.style.opacity=String(clamp(1-fz,0,1));
+    }
+
+    if(!mappingDotsSpawned&&p>=0.550&&p<0.565){
+      const sMaps=[{card:0,fns:['task']},{card:1,fns:['task','context','instruction']},{card:2,fns:['output','judgment']},{card:3,fns:['context','judgment']},{card:4,fns:['instruction','output','review']},{card:5,fns:['review']}];
+      sMaps.forEach(m=>{const cel=sqCards[m.card];if(!cel)return;const cr=cel.getBoundingClientRect();m.fns.forEach(fk=>{const nel=Q('[data-fn="'+fk+'"]');if(!nel)return;const nr=nel.getBoundingClientRect();const dot=spawnLightDot(cr.left+cr.width/2,cr.top+cr.height/2,nr.left+nr.width/2,nr.top+nr.height/2);dot.dataset.sx=cr.left+cr.width/2;dot.dataset.sy=cr.top+cr.height/2;dot.dataset.ex=nr.left+nr.width/2;dot.dataset.ey=nr.top+nr.height/2;dot.style.opacity='0'})});
+      mappingDotsSpawned=true;
+    }
+    // Animate light dots
+    const ldz=zone(p,0.550,0.575);
+    lightDots.forEach(d=>{const sx=+d.dataset.sx,sy=+d.dataset.sy,ex=+d.dataset.ex,ey=+d.dataset.ey;const t=smoothstep(clamp((ldz-0.3)*1.5,0,1));d.style.left=lerp(sx,ex,t)+'px';d.style.top=lerp(sy,ey,t)+'px';d.style.opacity=String(clamp(ldz>0&&ldz<1?clamp(ldz<0.3?ldz/0.3:ldz>0.85?(1-ldz)/0.15:1,0,1):0,0,1))});
+
+    if(p<0.46||p>=0.57){if(mappingBeamsShown){clearMappingBeams();mappingDotsSpawned=false;clearLightDots()}mappingLabel.style.opacity='0';mappingLabel.textContent='六问输入 → 流程节点定位'}
+
+    /* ═══════ ACT 3: FLOW DIAGNOSIS (0.56–0.78) ═══════ */
+    if(p>=0.56&&p<0.76)sceneActive(act3);
+    else if(p>=0.76&&p<0.78){const ez=zone(p,0.76,0.78);setSceneVis(act3,'visible',String(1-ez),'5','blur('+(ez*10)+'px)','scale('+(1+ez*0.05)+')')}
+    else sceneHidden(act3);
+
+    if(p>=0.56&&p<0.79){
+      a3title.style.opacity=String(clamp(zone(p,0.565,0.580),0,1));
+      flowNodes.forEach((n,i)=>{const nz=zone(p,0.580+i*0.016,0.580+i*0.016+0.025);n.style.opacity=String(clamp(nz,0,1));n.style.transform='translateY('+((1-clamp(nz,0,1))*10)+'px)'});
+
+      if(p>=0.62&&p<0.69){scanLabel.style.opacity='1';scanLabel.style.color='var(--cyan)';scanLabel.textContent='规则扫描中…'}
+      else if(p>=0.69&&p<0.78){scanLabel.style.opacity='1';scanLabel.style.color='var(--amber)';scanLabel.textContent='规则命中'}
+      else scanLabel.style.opacity='0';
+
+      if(p>=0.63&&p<0.69){scanBeam.style.opacity='1';scanBeam.style.top=(8+zone(p,0.63,0.69)*84)+'%'}
+      else scanBeam.style.opacity='0';
+
+      if(p>=0.76){const sz=zone(p,0.76,0.79);flowBox.style.transform='scale('+lerp(1,0.55,easeOut(sz))+')';flowBox.style.opacity=String(lerp(1,0.6,easeOut(sz)))}
+      else{flowBox.style.transform='none';flowBox.style.opacity='1'}
+
+      const rules=[r01,r02,r05,r03];
+      const rNodes=[['task'],['judgment','context'],['instruction','output'],['review']];
+      const rTimes=[0.695,0.715,0.735,0.755];
+      const rKlasses=[['warn'],['bad','warn'],['bad','warn'],['bad']];
+      rules.forEach((rel,i)=>{const rz=zone(p,rTimes[i],rTimes[i]+0.012);rel.style.opacity=String(clamp(rz,0,1));rel.style.transform='translateX('+((1-clamp(rz,0,1))*10)+'px)'});
+      flowNodes.forEach(n=>n.classList.remove('warn','bad','ripple'));
+      rules.forEach((rel,i)=>{if(p>=rTimes[i])rNodes[i].forEach(fk=>{const node=Q('[data-fn="'+fk+'"]');if(node){const kls=rKlasses[i][0]||'warn';if(!node.classList.contains(kls)){node.classList.add(kls);node.classList.add('ripple');setTimeout(()=>node.classList.remove('ripple'),700)}}})});
+    }
+
+    /* ═══════ ACT 4: PRODUCT UI (0.78–0.94) ═══════ */
+    if(p>=0.78&&p<0.93)sceneActive(act4);
+    else if(p>=0.93&&p<0.95){const ez=zone(p,0.93,0.95);setSceneVis(act4,'visible',String(1-ez),'5','blur('+(ez*12)+'px)','scale('+(1+ez*0.06)+')')}
+    else sceneHidden(act4);
+
+    if(p>=0.78&&p<0.96){
+      const uiz=zone(p,0.785,0.810);
+      productUI.style.opacity=String(clamp(uiz,0,1));productUI.style.transform='scale('+lerp(0.94,1,smoothstep(uiz))+')';
+      if(p>=0.810){canvasMsg.style.display='none';miniFlow.style.opacity='1'}else{canvasMsg.style.display='';miniFlow.style.opacity='0'}
+      if(p>=0.83&&p<0.85){puiBtnGen.style.opacity='0.4';puiBtnGen.style.boxShadow='0 0 14px rgba(77,201,246,0.4)'}else{puiBtnGen.style.opacity='';puiBtnGen.style.boxShadow=''}
+      if(p>=0.85){puiBtnDiag.style.opacity='0.4';puiStatus.textContent='诊断完成 · 查看下方结果';const mfn=QA('.mf-node');mfn.forEach(n=>{n.classList.remove('mw','md')});if(mfn[0])mfn[0].classList.add('mw');if(mfn[2])mfn[2].classList.add('md');if(mfn[3])mfn[3].classList.add('mw');if(mfn[4])mfn[4].classList.add('md');if(mfn[5])mfn[5].classList.add('md')}else{puiBtnDiag.style.opacity='';puiStatus.textContent='六问已自动填充 · 点击"生成诊断"查看结果'}
+      [prc1,prc2,prc3].forEach((rc,i)=>{const rStart=[0.865,0.890,0.915][i];const rz=zone(p,rStart,rStart+0.025);rc.style.opacity=String(clamp(rz,0,1));rc.style.transform='translateY('+((1-clamp(rz,0,1))*16)+'px) scale('+lerp(0.92,1,clamp(rz,0,1))+')'});
+    }
+
+    /* ═══════ FINALE (0.94–1.00) ═══════ */
+    if(p>=0.94){finale.style.visibility='visible';finale.style.opacity=String(clamp(zone(p,0.94,0.955),0,1));finale.style.transform='scale('+lerp(1.05,1,clamp(zone(p,0.94,0.955),0,1))+')'}
+    else{finale.style.visibility='hidden';finale.style.opacity='0';finale.style.transform='none'}
+
+    if(p<0.20)phaseLabel.textContent='Act 1 · 失控';
+    else if(p<0.46)phaseLabel.textContent='Act 2 · 拆解';
+    else if(p<0.56)phaseLabel.textContent='六问 → 流程节点映射';
+    else if(p<0.78)phaseLabel.textContent='Act 3 · 诊断';
+    else if(p<0.94)phaseLabel.textContent='Act 4 · 真实产品';
+    else phaseLabel.textContent='';
+    phaseLabel.classList.toggle('on',p>0.003);
+  }
+
+  /* ── SCROLL ── */
+  function onScroll(){if(autoPlaying)return;render(getProgress())}
+
+  /* ── AUTO PLAY ── */
+  function startAutoPlay(){
+    autoPlaying=true;ctrlAuto.textContent='⏸ Pause';ctrlAuto.classList.add('playing');
+    const ts=Math.max(1,spacer.offsetHeight-window.innerHeight);
+    function step(){if(!autoPlaying){autoRaf=null;return}const cp=getProgress();if(cp>=1){stopAutoPlay();render(1);return}window.scrollBy(0,ts/AUTO_DURATION/60);render(getProgress());autoRaf=requestAnimationFrame(step)}
+    autoRaf=requestAnimationFrame(step);
+  }
+  function stopAutoPlay(){autoPlaying=false;ctrlAuto.textContent='▶ Auto Play';ctrlAuto.classList.remove('playing');if(autoRaf){cancelAnimationFrame(autoRaf);autoRaf=null}}
+  function toggleAutoPlay(){autoPlaying?stopAutoPlay():startAutoPlay()}
+
+  function resetAll(){
+    stopAutoPlay();clearLightDots();clearMappingBeams();mappingDotsSpawned=false;
+    shardsSpawned=false;sphereRingAdded=false;sphereCracksAdded=false;originsCaptured=false;bubbleOrigins=[];
+    cbs.forEach(cb=>{cb.style.position='';cb.style.left='';cb.style.top='';cb.style.margin='';cb.style.opacity='';cb.style.transform='';cb.style.filter=''});
+    QA('.sphere-ring,.sphere-crack,.shard',sphere).forEach(sh=>sh.remove());
+    [act1,act2,act3,act4].forEach(s=>setSceneVis(s,'','','','',''));
+    finale.style.visibility='';finale.style.opacity='';finale.style.transform='';
+    flowNodes.forEach(n=>{n.classList.remove('warn','bad','ripple');n.style.opacity='';n.style.transform=''});
+    [r01,r02,r05,r03].forEach(r=>{r.style.opacity='';r.style.transform=''});
+    canvasMsg.style.display='';miniFlow.style.opacity='0';
+    puiBtnGen.style.opacity='';puiBtnGen.style.boxShadow='';puiBtnDiag.style.opacity='';
+    puiStatus.textContent='六问已自动填充 · 点击"生成诊断"查看结果';
+    [prc1,prc2,prc3].forEach(rc=>{rc.style.opacity='';rc.style.transform=''});
+    flowBox.style.transform='';flowBox.style.opacity='';
+    sqCards.forEach(c=>{c.classList.remove('highlight','tracing');c.style.opacity='';c.style.transform='';c.style.clipPath='';c.dataset.traced0=''});
+    sqQs.forEach(q=>{q.style.opacity='';q.style.transform=''});
+    sqAs.forEach(a=>{a.style.opacity='';a.style.transform=''});
+    sphere.classList.remove('pulse','living');sphere.style.opacity='';sphere.style.left='50%';sphere.style.top='50%';
+    sphere.style.transform='translate(-50%,-50%) scale(0.2)';sphere.style.filter='';
+    productUI.style.opacity='';productUI.style.transform='';
+    a2title.style.opacity='';a2title.style.transform='';a3title.style.opacity='';a3title.style.transform='';
+    scanLabel.style.opacity='';scanLabel.style.color='';scanLabel.textContent='规则扫描中…';
+    scanBeam.style.opacity='';scanBeam.style.top='10%';
+    mappingLabel.style.opacity='0';mappingLabel.textContent='六问输入 → 流程节点定位';
+    QA('.wtag').forEach(w=>{w.style.opacity='';w.style.transform='';w.style.filter=''});
+    window.scrollTo({top:0,behavior:'instant'});render(0);
+  }
+
+  window.addEventListener('scroll',onScroll,{passive:true});
+  window.addEventListener('resize',()=>render(getProgress()),{passive:true});
+  ctrlAuto.addEventListener('click',toggleAutoPlay);ctrlReset.addEventListener('click',resetAll);
+  document.addEventListener('keydown',e=>{
+    if(e.code==='Space'){e.preventDefault();toggleAutoPlay()}
+    if(e.code==='KeyR'){e.preventDefault();resetAll()}
+    if(e.code==='ArrowRight'){e.preventDefault();window.scrollBy(0,Math.max(1,spacer.offsetHeight-window.innerHeight)*0.03)}
+    if(e.code==='ArrowLeft'){e.preventDefault();window.scrollBy(0,-Math.max(1,spacer.offsetHeight-window.innerHeight)*0.03)}
+  });
+  render(getProgress());
+})();
+</script>
+</body>
+</html>
