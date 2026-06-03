@@ -1,0 +1,365 @@
+require('dotenv').config();
+const express = require('express');
+
+const app = express();
+
+const PORT = process.env.PORT || 3000;
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+const OPENAI_BASE_URL = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
+const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-4.1-mini';
+
+const LAYERS = {
+  goal: '\u76ee\u6807\u5c42',
+  flow: '\u6d41\u7a0b\u5c42',
+  handoff: '\u9a8c\u6536\u5c42',
+  review: '\u590d\u76d8\u5c42',
+  ready: '\u53ef\u8fdb\u5165\u6267\u884c'
+};
+
+const CONFIDENCE = {
+  high: '\u9ad8',
+  medium: '\u4e2d',
+  low: '\u4f4e'
+};
+
+const DEFAULT_RESULT = {
+  layer: '\u5f85\u8bca\u65ad',
+  problem: '\u6682\u65e0\u5173\u952e\u95ee\u9898',
+  next_action: '\u5f85\u751f\u6210',
+  next_detail: '\u586b\u5199\u516d\u95ee\u540e\u70b9\u51fb\u201c\u751f\u6210\u8bca\u65ad\u201d\uff0c\u8fd9\u91cc\u4f1a\u7ed9\u51fa\u4e0b\u4e00\u6b65\u5efa\u8bae\u3002'
+};
+
+const SYSTEM_PROMPT = [
+  'You are a six-question task diagnosis assistant.',
+  'The user will send exactly six fields: task, flow, roles, handoff, waste, standardize.',
+  'Read the actual text after each field name carefully. If a field has non-empty text, it is filled and must not be treated as blank.',
+  'Diagnose the single highest-priority layer where the task is currently stuck.',
+  '',
+  'Allowed layer values only:',
+  '- \u76ee\u6807\u5c42',
+  '- \u6d41\u7a0b\u5c42',
+  '- \u9a8c\u6536\u5c42',
+  '- \u590d\u76d8\u5c42',
+  '- \u53ef\u8fdb\u5165\u6267\u884c',
+  '',
+  'Output must be one-line JSON only. No markdown. No code fences. No extra explanation.',
+  'Return these fields only:',
+  '- layer',
+  '- problem',
+  '- next_action',
+  '- next_detail',
+  '- reasoning',
+  '- confidence',
+  '',
+  'Output requirements:',
+  '- layer must be one allowed value above',
+  '- problem, next_action, next_detail, reasoning must be written in Chinese',
+  '- confidence must be one of: \u9ad8 / \u4e2d / \u4f4e',
+  '- reasoning must be an array with 2 to 4 short strings',
+  '',
+  'Diagnosis policy:',
+  '- \u76ee\u6807\u5c42: the task itself is still vague, missing target user, problem, or scope',
+  '- \u6d41\u7a0b\u5c42: the goal is mostly clear, but execution steps are not broken down enough',
+  '- \u9a8c\u6536\u5c42: handoff, input/output, or acceptance criteria are unclear',
+  '- \u590d\u76d8\u5c42: rework risk exists, but standardization or review assets are missing',
+  '- \u53ef\u8fdb\u5165\u6267\u884c: all six fields are substantially complete and actionable'
+].join('\n');
+
+app.use(express.json());
+
+app.use(function handleJsonParseError(err, req, res, next) {
+  if (err instanceof SyntaxError && err.status === 400 && Object.prototype.hasOwnProperty.call(err, 'body')) {
+    return res.status(400).json({
+      ok: false,
+      error: {
+        code: 'INVALID_JSON',
+        message: '\u8bf7\u6c42\u4f53\u4e0d\u662f\u5408\u6cd5 JSON\u3002'
+      }
+    });
+  }
+
+  return next(err);
+});
+
+app.use(express.static(__dirname));
+
+function textLen(text) {
+  return (text || '').replace(/\s+/g, '').length;
+}
+
+function hasAny(text, words) {
+  return words.some(function includesWord(word) {
+    return text.includes(word);
+  });
+}
+
+function normalizeText(value) {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function normalizeValues(body) {
+  return {
+    task: normalizeText(body && body.task),
+    flow: normalizeText(body && body.flow),
+    roles: normalizeText(body && body.roles),
+    handoff: normalizeText(body && body.handoff),
+    waste: normalizeText(body && body.waste),
+    standardize: normalizeText(body && body.standardize)
+  };
+}
+
+function fallbackDiagnose(values) {
+  var taskLen = textLen(values.task);
+  var flowLen = textLen(values.flow);
+  var rolesLen = textLen(values.roles);
+  var handoffLen = textLen(values.handoff);
+  var standardizeLen = textLen(values.standardize);
+  var wasteText = values.waste || '';
+
+  var vaguePatterns = [
+    '\u505a\u4e1c\u897f',
+    '\u641e\u4e2a\u4e1c\u897f',
+    '\u5e2e\u6211\u5206\u6790',
+    '\u505a\u9879\u76ee',
+    '\u505a\u4e2a\u5de5\u5177',
+    '\u505a\u4e2a\u8f6f\u4ef6',
+    '\u641e\u4e2a\u9879\u76ee',
+    '\u5f04\u4e2a\u8f6f\u4ef6',
+    '\u5f04\u4e2a\u7cfb\u7edf'
+  ];
+  var objectWords = [
+    '\u7ed9',
+    '\u9762\u5411',
+    '\u4ea7\u54c1\u7ecf\u7406',
+    '\u6c42\u804c\u8005',
+    '\u8fd0\u8425',
+    '\u8001\u5e08',
+    '\u5b66\u751f',
+    '\u5f00\u53d1\u8005',
+    '\u8bbe\u8ba1\u5e08',
+    '\u56e2\u961f'
+  ];
+  var outputWords = [
+    '\u52a9\u624b',
+    '\u5de5\u5177',
+    '\u9875\u9762',
+    'Demo',
+    'demo',
+    '\u539f\u578b',
+    '\u6e05\u5355',
+    '\u62a5\u544a',
+    '\u65b9\u6848',
+    '\u7cfb\u7edf',
+    '\u8f6f\u4ef6',
+    '\u5e73\u53f0'
+  ];
+  var usageWords = [
+    '\u6574\u7406',
+    '\u5206\u6790',
+    '\u7ba1\u7406',
+    '\u751f\u6210',
+    '\u8bc4\u5ba1',
+    '\u6539\u5199',
+    '\u51c6\u5907',
+    '\u5e2e\u52a9',
+    '\u534f\u52a9',
+    '\u8f85\u52a9'
+  ];
+
+  var isVague = vaguePatterns.some(function (pattern) {
+    return values.task.includes(pattern);
+  });
+  var hasTargetInfo = hasAny(values.task, objectWords) || hasAny(values.task, outputWords) || hasAny(values.task, usageWords);
+  var hasFlowChain = /(?:->|→|\u5148|\u518d|\u7136\u540e|\u6700\u540e)/.test(values.flow);
+  var hasHandoffTerms = /(?:\u8f93\u5165|\u8f93\u51fa|\u6807\u51c6|\u9a8c\u6536|\u81f3\u5c11)/.test(values.handoff);
+  var hasWasteLoop = /(?:\u8fd4\u5de5|\u53cd\u590d|\u91cd\u590d|\u6765\u56de)/.test(wasteText);
+
+  var result = {
+    reasoning: ['\u5f53\u524d\u4e3a\u89c4\u5219\u56de\u9000\u7ed3\u679c'],
+    confidence: CONFIDENCE.low,
+    source: 'rule',
+    fallback_used: true
+  };
+
+  if (taskLen < 10 || isVague || (taskLen < 16 && !hasTargetInfo)) {
+    result.layer = LAYERS.goal;
+    result.problem = '\u4efb\u52a1\u76ee\u6807\u8fd8\u4e0d\u591f\u6e05\u695a\uff0c\u7528\u6237\u5bf9\u8c61\u3001\u95ee\u9898\u548c\u8303\u56f4\u6ca1\u6709\u8bf4\u900f\u3002';
+    result.next_action = '\u5148\u8865\u76ee\u6807';
+    result.next_detail = '\u5148\u8865\u6e05\u8fd9\u4e2a\u4efb\u52a1\u7ed9\u8c01\u7528\u3001\u89e3\u51b3\u4ec0\u4e48\u95ee\u9898\u3001\u8fd9\u4e00\u8f6e\u505a\u5230\u4ec0\u4e48\u7a0b\u5ea6\u3002';
+    return result;
+  }
+
+  if (flowLen < 16 || rolesLen < 10 || !hasFlowChain) {
+    result.layer = LAYERS.flow;
+    result.problem = '\u4f60\u77e5\u9053\u60f3\u505a\u4ec0\u4e48\uff0c\u4f46\u8fd8\u6ca1\u6709\u628a\u4efb\u52a1\u62c6\u6210\u53ef\u6267\u884c\u6b65\u9aa4\u3002';
+    result.next_action = '\u5148\u62c6\u6d41\u7a0b';
+    result.next_detail = '\u5148\u628a\u6d41\u7a0b\u6539\u6210 4 \u5230 6 \u6b65\uff0c\u5e76\u660e\u786e\u6bcf\u4e00\u6b65\u7531 AI \u8fd8\u662f\u4eba\u5de5\u5b8c\u6210\u3002';
+    return result;
+  }
+
+  if (handoffLen < 14 || !hasHandoffTerms) {
+    result.layer = LAYERS.handoff;
+    result.problem = '\u4ea4\u63a5\u6807\u51c6\u548c\u9a8c\u6536\u6761\u4ef6\u4e0d\u6e05\uff0c\u540e\u9762\u5f88\u96be\u5224\u65ad\u7ed3\u679c\u662f\u5426\u53ef\u7528\u3002';
+    result.next_action = '\u5148\u8865\u9a8c\u6536';
+    result.next_detail = '\u8865\u5145\u8f93\u5165\u524d\u9700\u8981\u4ec0\u4e48\u4fe1\u606f\uff0c\u8f93\u51fa\u540e\u81f3\u5c11\u8981\u6ee1\u8db3\u4ec0\u4e48\u6807\u51c6\u3002';
+    return result;
+  }
+
+  if (standardizeLen < 10 || hasWasteLoop) {
+    result.layer = LAYERS.review;
+    result.problem = '\u5f53\u524d\u6d41\u7a0b\u5bb9\u6613\u53cd\u590d\u8fd4\u5de5\uff0c\u4f46\u8fd8\u6ca1\u6709\u5f62\u6210\u7a33\u5b9a\u7684\u590d\u76d8\u548c\u6c89\u6dc0\u673a\u5236\u3002';
+    result.next_action = '\u5148\u505a\u590d\u76d8';
+    result.next_detail = '\u5148\u6c89\u6dc0\u4e00\u4e2a\u6700\u5c0f\u68c0\u67e5\u6e05\u5355\u3001\u6a21\u677f\u6216 SOP\uff0c\u907f\u514d\u4e0b\u6b21\u91cd\u590d\u8e29\u5751\u3002';
+    return result;
+  }
+
+  result.layer = LAYERS.ready;
+  result.problem = '\u5f53\u524d\u516d\u95ee\u5df2\u7ecf\u6bd4\u8f83\u5b8c\u6574\uff0c\u53ef\u4ee5\u8fdb\u5165\u4e0b\u4e00\u6b65\u6267\u884c\u6216\u7ec6\u5316\u4ea7\u51fa\u3002';
+  result.next_action = '\u8fdb\u5165\u6267\u884c';
+  result.next_detail = '\u6309\u5f53\u524d\u6d41\u7a0b\u63a8\u8fdb\uff0c\u5e76\u5728\u6267\u884c\u540e\u7ee7\u7eed\u8865\u5145\u9a8c\u6536\u6807\u51c6\u548c\u590d\u76d8\u6e05\u5355\u3002';
+  return result;
+}
+
+function buildUserContent(values) {
+  return [
+    'task:',
+    values.task || '(empty)',
+    '',
+    'flow:',
+    values.flow || '(empty)',
+    '',
+    'roles:',
+    values.roles || '(empty)',
+    '',
+    'handoff:',
+    values.handoff || '(empty)',
+    '',
+    'waste:',
+    values.waste || '(empty)',
+    '',
+    'standardize:',
+    values.standardize || '(empty)'
+  ].join('\n');
+}
+
+async function callAI(values) {
+  var url = OPENAI_BASE_URL + '/chat/completions';
+  var userContent = buildUserContent(values);
+  var controller = new AbortController();
+  var timer = setTimeout(function abortRequest() {
+    controller.abort();
+  }, 30000);
+
+  console.log('[AI user content]\n' + userContent);
+
+  try {
+    var response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + OPENAI_API_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: OPENAI_MODEL,
+        temperature: 0.2,
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user', content: userContent }
+        ]
+      }),
+      signal: controller.signal
+    });
+
+    if (!response.ok) {
+      var body = '';
+
+      try {
+        body = await response.text();
+      } catch (_) {
+        body = '';
+      }
+
+      throw new Error('AI API returned ' + response.status + (body ? ': ' + body.slice(0, 200) : ''));
+    }
+
+    var data = await response.json();
+    return (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function parseAIResponse(text) {
+  var cleaned = (text || '').trim();
+  var codeFenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+
+  if (codeFenceMatch) {
+    cleaned = codeFenceMatch[1].trim();
+  }
+
+  var parsed = JSON.parse(cleaned);
+  var validLayers = [LAYERS.goal, LAYERS.flow, LAYERS.handoff, LAYERS.review, LAYERS.ready];
+  var validConfidence = [CONFIDENCE.high, CONFIDENCE.medium, CONFIDENCE.low];
+
+  if (validLayers.indexOf(parsed.layer) === -1) {
+    throw new Error('Invalid layer: ' + parsed.layer);
+  }
+
+  return {
+    layer: parsed.layer,
+    problem: parsed.problem || '',
+    next_action: parsed.next_action || '',
+    next_detail: parsed.next_detail || '',
+    reasoning: Array.isArray(parsed.reasoning) ? parsed.reasoning : [],
+    confidence: validConfidence.indexOf(parsed.confidence) === -1 ? CONFIDENCE.medium : parsed.confidence,
+    source: 'ai',
+    fallback_used: false
+  };
+}
+
+app.post('/api/diagnose', async function diagnoseRoute(req, res) {
+  var values = normalizeValues(req.body);
+
+  if (values.task.length < 6 || !values.flow || !values.roles || !values.handoff) {
+    return res.status(400).json({
+      ok: false,
+      error: {
+        code: 'INPUT_TOO_SHORT',
+        message: '\u8bf7\u5148\u8865\u5145\u4efb\u52a1\u3001\u6d41\u7a0b\u3001\u5206\u5de5\u548c\u4ea4\u63a5\u6807\u51c6\uff0c\u518d\u751f\u6210\u8bca\u65ad\u3002'
+      }
+    });
+  }
+
+  if (!OPENAI_API_KEY) {
+    console.log('No OPENAI_API_KEY configured, using rule fallback');
+    return res.json({ ok: true, data: fallbackDiagnose(values) });
+  }
+
+  try {
+    var aiText = await callAI(values);
+    console.log('[AI raw response]\n' + aiText);
+
+    var data = parseAIResponse(aiText);
+    return res.json({ ok: true, data: data });
+  } catch (err) {
+    console.error('AI call failed, using rule fallback:', err.message);
+
+    try {
+      return res.json({ ok: true, data: fallbackDiagnose(values) });
+    } catch (fallbackErr) {
+      console.error('Fallback also failed:', fallbackErr.message);
+      return res.status(503).json({
+        ok: false,
+        error: {
+          code: 'MODEL_TIMEOUT',
+          message: '\u8bca\u65ad\u670d\u52a1\u6682\u65f6\u4e0d\u53ef\u7528\u3002'
+        }
+      });
+    }
+  }
+});
+
+app.listen(PORT, function onListen() {
+  console.log('Server running at http://localhost:' + PORT);
+  console.log('AI API: ' + (OPENAI_API_KEY ? 'configured (' + OPENAI_MODEL + ')' : 'NOT configured - using rule fallback'));
+});
