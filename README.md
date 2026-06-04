@@ -1,57 +1,77 @@
 # 工业工程 x AI 工作流诊断器
 
-这是一个**基于工业工程方法的 AI 工作流诊断器**，用来把模糊任务转化为可诊断、可标准化、可复盘的人机协作流程。它不是普通提示词工具，也不是只有展示作用的单页 Demo。
+这是一个**基于工业工程方法的 AI 工作流诊断器**。  
+它的目标不是“把 prompt 写得更花”，而是先判断：
 
-## 项目解决的问题
+- 任务有没有定义清楚
+- 流程有没有拆开
+- 人和 AI 的分工是否明确
+- 交接和验收标准是否缺失
+- 返工和浪费发生在哪一层
 
-这个项目主要面向下面几类常见问题：
+当前主线是一个**可运行的原型工具**，不是宣传页，也不是自动执行器。
 
-- 用户只会给 AI 一个空泛指令，任务边界和交付标准不清楚
-- AI 输出不好时，用户只会反复改 prompt，却不知道真正的问题出在哪里
-- 用户不知道问题出在流程层、指令层还是复盘层
-- 缺少任务拆解、交接标准和复盘沉淀，导致同类问题反复返工
+## 当前入口
 
-## 核心方法
+- 主工具页：[index.html](C:/Users/HP/Desktop/pppt/index.html)
+- 后端诊断服务：[server.js](C:/Users/HP/Desktop/pppt/server.js)
+- 展示支线：[prompt-to-product.html](C:/Users/HP/Desktop/pppt/prompt-to-product.html)
 
-当前版本只使用三类工业工程方法：
+## 当前运行方式
 
-- `动作分析`
-- `标准作业`
-- `浪费消除`
+当前版本不是纯静态页。  
+主工具页依赖本地后端 `/api/diagnose`。
 
-它们对应的目标分别是：先拆清任务与人机步骤，再建立交接标准，最后识别返工、无效轮次和上下文污染等浪费。
+启动方式：
 
-## 当前项目结构
+```powershell
+cd C:\Users\HP\Desktop\pppt
+npm start
+```
 
-| 文件 | 作用 | 何时打开 |
-| --- | --- | --- |
-| `index.html` | AI 工作流诊断器工具页，用户填写任务信息后查看诊断结果 | 第一个打开 |
-| `prompt-to-product.html` | 滚动式产品展示片 / 课堂演示页，用来解释项目叙事和展示方式 | 看完工具页后，再用于演示或讲解 |
-| `framework/ie-ai-diagnostic-project-map.md` | 项目地图与方法论映射说明，解释项目定位、结构与方法之间的关系 | 想理解项目为什么这样设计时打开 |
-| `framework/ie-ai-diagnostic-rule-spec.md` | R01-R09 规则说明书，解释当前诊断规则的判断逻辑 | 想看规则依据和原型边界时打开 |
+或：
 
-## 如何打开项目
+```powershell
+cd C:\Users\HP\Desktop\pppt
+node server.js
+```
 
-这是一个**纯静态双页面展示项目**，不需要安装依赖，也不需要启动本地服务，直接双击即可打开：
+启动后打开：
 
-1. `index.html`
-2. `prompt-to-product.html`
+- [http://localhost:3000/index.html](http://localhost:3000/index.html)
+- [http://localhost:3000/prompt-to-product.html](http://localhost:3000/prompt-to-product.html)
 
-如果你是第一次了解这个项目，建议先打开 `index.html`，因为它是当前项目的正式入口；`prompt-to-product.html` 更适合用于展示、讲解和课堂演示。
+## 当前项目状态
 
-## 当前版本边界
+当前仓库已经从早期“前端课堂 demo”推进到：
 
-当前版本需要按下面的边界理解，不应把它当成完整 AI 系统：
+> 前端工具 + 本地后端 + AI 诊断优先 + 规则兜底
 
-- 不接 AI API
-- 不接后端
-- 不承诺真正理解所有复杂任务
-- 当前是方法论 MVP + 规则原型 + 课堂展示 Demo
-- 结果来自模板和显式 `if-then` 规则，不是黑箱 AI 判断
+当前最可信的状态说明文件是：
 
-## 后续开发路线
+- 项目说明：[framework/ie-ai-diagnostic-project-map.md](C:/Users/HP/Desktop/pppt/framework/ie-ai-diagnostic-project-map.md)
+- 规则说明：[framework/ie-ai-diagnostic-rule-spec.md](C:/Users/HP/Desktop/pppt/framework/ie-ai-diagnostic-rule-spec.md)
+- 方法论映射：[framework/ie-ai-methodology-mapping.md](C:/Users/HP/Desktop/pppt/framework/ie-ai-methodology-mapping.md)
+- V1 看板：[framework/ie-ai-v1-task-board.md](C:/Users/HP/Desktop/pppt/framework/ie-ai-v1-task-board.md)
+- V1 基线清单：[framework/ie-ai-v1-baseline.md](C:/Users/HP/Desktop/pppt/framework/ie-ai-v1-baseline.md)
 
-- `V1.1`：新手模式增强
-- `V1.2`：诊断依据面板增强
-- `V1.3`：真实任务案例验证
-- `V1.4`：展示片叙事优化
+补充说明：
+
+- `framework/` 和 `examples/` 现在只保留主线核心文档与正式验证记录
+- 其他支撑材料已移动到 [supporting](C:/Users/HP/Desktop/pppt/supporting)
+
+## 当前边界
+
+当前版本仍然是原型，不是完整产品：
+
+- 不做账号体系
+- 不做数据库
+- 不做多用户协作
+- 不自动执行完整项目
+- 不把自己退化成“只会建议改 prompt”的工具
+
+当前最重要的工作不是继续堆功能，而是：
+
+1. 保持前后端与文档口径一致
+2. 用真实案例验证诊断结果
+3. 继续收紧 V1 范围

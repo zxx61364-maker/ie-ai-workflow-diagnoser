@@ -29,6 +29,39 @@ const DEFAULT_RESULT = {
   next_detail: '\u586b\u5199\u516d\u95ee\u540e\u70b9\u51fb\u201c\u751f\u6210\u8bca\u65ad\u201d\uff0c\u8fd9\u91cc\u4f1a\u7ed9\u51fa\u4e0b\u4e00\u6b65\u5efa\u8bae\u3002'
 };
 
+const LAYER_DEFAULTS = {
+  [LAYERS.goal]: {
+    problem: '\u4efb\u52a1\u76ee\u6807\u8fd8\u4e0d\u591f\u6e05\u695a\uff0c\u7528\u6237\u5bf9\u8c61\u3001\u95ee\u9898\u548c\u8303\u56f4\u9700\u8981\u5148\u8bf4\u900f\u3002',
+    next_action: '\u5148\u8865\u76ee\u6807',
+    next_detail: '\u5148\u8865\u6e05\u8fd9\u4e2a\u4efb\u52a1\u7ed9\u8c01\u7528\u3001\u89e3\u51b3\u4ec0\u4e48\u95ee\u9898\u3001\u8fd9\u4e00\u8f6e\u505a\u5230\u4ec0\u4e48\u7a0b\u5ea6\u3002',
+    reasoning: ['\u4efb\u52a1\u76ee\u6807\u9700\u8981\u5148\u6e05\u6670\u5316']
+  },
+  [LAYERS.flow]: {
+    problem: '\u4efb\u52a1\u76ee\u6807\u5927\u81f4\u660e\u786e\uff0c\u4f46\u6267\u884c\u6d41\u7a0b\u8fd8\u6ca1\u6709\u62c6\u5230\u53ef\u76f4\u63a5\u63a8\u8fdb\u7684\u7a0b\u5ea6\u3002',
+    next_action: '\u5148\u62c6\u6d41\u7a0b',
+    next_detail: '\u628a\u6d41\u7a0b\u6539\u6210 4 \u5230 6 \u6b65\uff0c\u5e76\u660e\u786e\u6bcf\u4e00\u6b65\u7531 AI \u8fd8\u662f\u4eba\u5de5\u5b8c\u6210\u3002',
+    reasoning: ['\u5f53\u524d\u66f4\u9700\u8981\u5148\u8865\u9f50\u6d41\u7a0b\u62c6\u89e3']
+  },
+  [LAYERS.handoff]: {
+    problem: '\u4ea4\u63a5\u6807\u51c6\u548c\u9a8c\u6536\u6761\u4ef6\u8fd8\u4e0d\u591f\u6e05\u6670\uff0c\u76ee\u524d\u5f88\u96be\u7a33\u5b9a\u5224\u65ad\u8f93\u51fa\u662f\u5426\u53ef\u7528\u3002',
+    next_action: '\u5148\u8865\u9a8c\u6536',
+    next_detail: '\u8865\u5145\u8f93\u5165\u524d\u9700\u8981\u4ec0\u4e48\u4fe1\u606f\uff0c\u4ee5\u53ca\u8f93\u51fa\u540e\u81f3\u5c11\u8981\u6ee1\u8db3\u4ec0\u4e48\u6807\u51c6\u3002',
+    reasoning: ['\u5f53\u524d\u66f4\u9700\u8981\u5148\u786e\u8ba4\u9a8c\u6536\u6807\u51c6']
+  },
+  [LAYERS.review]: {
+    problem: '\u5f53\u524d\u6d41\u7a0b\u5b58\u5728\u8fd4\u5de5\u6216\u91cd\u590d\u6d88\u8017\uff0c\u4f46\u8fd8\u6ca1\u6709\u5f62\u6210\u7a33\u5b9a\u7684\u590d\u76d8\u548c\u6c89\u6dc0\u673a\u5236\u3002',
+    next_action: '\u5148\u505a\u590d\u76d8',
+    next_detail: '\u5148\u6c89\u6dc0\u4e00\u4e2a\u6700\u5c0f\u68c0\u67e5\u6e05\u5355\u3001\u6a21\u677f\u6216 SOP\uff0c\u907f\u514d\u4e0b\u6b21\u91cd\u590d\u8e29\u5751\u3002',
+    reasoning: ['\u5f53\u524d\u66f4\u9700\u8981\u5148\u8865\u8db3\u590d\u76d8\u95ed\u73af']
+  },
+  [LAYERS.ready]: {
+    problem: '\u5f53\u524d\u4efb\u52a1\u5404\u5c42\u8981\u7d20\u5df2\u57fa\u672c\u660e\u786e\uff0c\u53ef\u4ee5\u8fdb\u5165\u6267\u884c\u9636\u6bb5\u3002',
+    next_action: '\u8fdb\u5165\u6267\u884c',
+    next_detail: '\u6309\u5f53\u524d\u6d41\u7a0b\u5148\u8dd1\u5b8c\u4e00\u8f6e\uff0c\u5e76\u5728\u6267\u884c\u540e\u8bb0\u5f55\u5c40\u90e8\u4f18\u5316\u70b9\uff0c\u518d\u51b3\u5b9a\u662f\u5426\u9700\u8981\u5fae\u8c03\u6d41\u7a0b\u6216 prompt\u3002',
+    reasoning: ['\u5f53\u524d\u516d\u95ee\u5df2\u8fbe\u5230\u53ef\u6267\u884c\u7684\u6700\u4f4e\u5b8c\u6574\u5ea6']
+  }
+};
+
 const SYSTEM_PROMPT = [
   'You are a six-question task diagnosis assistant.',
   'The user will send exactly six fields: task, flow, roles, handoff, waste, standardize.',
@@ -105,6 +138,40 @@ function normalizeValues(body) {
     handoff: normalizeText(body && body.handoff),
     waste: normalizeText(body && body.waste),
     standardize: normalizeText(body && body.standardize)
+  };
+}
+
+function normalizeReasoningList(reasoning, fallbackReasoning) {
+  if (Array.isArray(reasoning)) {
+    var cleaned = reasoning
+      .map(normalizeText)
+      .filter(Boolean);
+
+    if (cleaned.length > 0) {
+      return cleaned.slice(0, 4);
+    }
+  }
+
+  return fallbackReasoning.slice();
+}
+
+function ensureResultCompleteness(result) {
+  var defaults = LAYER_DEFAULTS[result.layer] || {
+    problem: DEFAULT_RESULT.problem,
+    next_action: DEFAULT_RESULT.next_action,
+    next_detail: DEFAULT_RESULT.next_detail,
+    reasoning: ['\u5f53\u524d\u8bca\u65ad\u7ed3\u679c\u7f3a\u5c11\u8be6\u7ec6\u8bf4\u660e\uff0c\u5df2\u7528\u9ed8\u8ba4\u63d0\u793a\u8865\u8db3']
+  };
+
+  return {
+    layer: result.layer || DEFAULT_RESULT.layer,
+    problem: normalizeText(result.problem) || defaults.problem,
+    next_action: normalizeText(result.next_action) || defaults.next_action,
+    next_detail: normalizeText(result.next_detail) || defaults.next_detail,
+    reasoning: normalizeReasoningList(result.reasoning, defaults.reasoning),
+    confidence: result.confidence,
+    source: result.source,
+    fallback_used: result.fallback_used
   };
 }
 
@@ -305,7 +372,7 @@ function parseAIResponse(text) {
     throw new Error('Invalid layer: ' + parsed.layer);
   }
 
-  return {
+  return ensureResultCompleteness({
     layer: parsed.layer,
     problem: parsed.problem || '',
     next_action: parsed.next_action || '',
@@ -314,7 +381,7 @@ function parseAIResponse(text) {
     confidence: validConfidence.indexOf(parsed.confidence) === -1 ? CONFIDENCE.medium : parsed.confidence,
     source: 'ai',
     fallback_used: false
-  };
+  });
 }
 
 app.post('/api/diagnose', async function diagnoseRoute(req, res) {

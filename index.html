@@ -3,25 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI 六问诊断 Demo</title>
+  <title>AI 工作流诊断器</title>
   <style>
     :root {
       --bg: #f4f7fb;
-      --bg-soft: #eef3ff;
-      --panel: rgba(255, 255, 255, 0.84);
-      --panel-strong: rgba(255, 255, 255, 0.94);
+      --bg-soft: #edf3fb;
+      --panel: rgba(255, 255, 255, 0.9);
+      --panel-strong: rgba(255, 255, 255, 0.96);
       --text: #17304a;
-      --muted: #607388;
-      --line: #d8e2ee;
+      --muted: #617489;
+      --line: #d7e0ea;
       --blue: #146cc8;
-      --blue-soft: #dbeeff;
+      --blue-soft: #e3f0ff;
       --green: #0f8a69;
-      --green-soft: #dff6ee;
-      --amber: #d98a17;
-      --amber-soft: #fff1da;
-      --red: #d44b5f;
-      --red-soft: #ffe2e8;
-      --shadow: 0 18px 48px rgba(33, 65, 93, 0.12);
+      --green-soft: #ddf7ee;
+      --amber: #cf8618;
+      --amber-soft: #fff2dc;
+      --red: #d34c60;
+      --red-soft: #ffe5ea;
+      --shadow: 0 18px 44px rgba(32, 62, 88, 0.12);
       --radius-xl: 28px;
       --radius-lg: 22px;
       --radius-md: 16px;
@@ -34,13 +34,13 @@
 
     body {
       margin: 0;
+      min-height: 100vh;
       color: var(--text);
       font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
       background:
-        radial-gradient(circle at 12% 16%, rgba(20, 108, 200, 0.12), transparent 22%),
-        radial-gradient(circle at 88% 8%, rgba(15, 138, 105, 0.11), transparent 18%),
+        radial-gradient(circle at 12% 12%, rgba(20, 108, 200, 0.1), transparent 20%),
+        radial-gradient(circle at 88% 10%, rgba(15, 138, 105, 0.1), transparent 16%),
         linear-gradient(180deg, #f8fbff 0%, var(--bg) 100%);
-      min-height: 100vh;
     }
 
     button,
@@ -49,7 +49,7 @@
     }
 
     .page {
-      max-width: 1440px;
+      max-width: 1380px;
       margin: 0 auto;
       padding: 28px 22px 56px;
     }
@@ -57,39 +57,48 @@
     .hero,
     .card,
     .summary,
-    .boundary-note {
-      border: 1px solid rgba(255, 255, 255, 0.82);
+    .detail-panel {
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      border-radius: var(--radius-xl);
       background: var(--panel);
       backdrop-filter: blur(14px);
       box-shadow: var(--shadow);
-      border-radius: var(--radius-xl);
     }
 
     .hero {
       position: relative;
       overflow: hidden;
       padding: 34px 36px;
-      margin-bottom: 24px;
+      margin-bottom: 22px;
     }
 
     .hero::after {
       content: "";
       position: absolute;
-      inset: auto -80px -80px auto;
-      width: 240px;
-      height: 240px;
+      width: 260px;
+      height: 260px;
+      right: -90px;
+      bottom: -90px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(20, 108, 200, 0.18), transparent 68%);
+      background: radial-gradient(circle, rgba(20, 108, 200, 0.18), transparent 70%);
       pointer-events: none;
     }
 
-    .eyebrow {
+    .eyebrow,
+    .field-map,
+    .tag,
+    .pill,
+    .legend-item,
+    .canvas-badge {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 8px 12px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.72);
+    }
+
+    .eyebrow {
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.76);
       color: var(--blue);
       font-size: 13px;
       font-weight: 800;
@@ -97,27 +106,26 @@
     }
 
     h1 {
-      margin: 18px 0 12px;
+      margin: 16px 0 12px;
+      max-width: 880px;
       font-size: clamp(34px, 5vw, 58px);
       line-height: 1.02;
       letter-spacing: -0.04em;
-      max-width: 920px;
     }
 
     .subtitle {
-      max-width: 860px;
+      max-width: 880px;
       margin: 0;
       color: var(--muted);
       font-size: 18px;
-      line-height: 1.75;
+      line-height: 1.8;
     }
 
     .hero-actions,
+    .hero-tags,
     .action-row,
-    .quick-row,
-    .tag-row,
-    .pill-row,
-    .legend {
+    .legend,
+    .pill-row {
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
@@ -127,50 +135,59 @@
       margin-top: 24px;
     }
 
-    .tag-row {
-      margin-top: 20px;
+    .hero-tags {
+      margin-top: 18px;
     }
 
     .tag,
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
+    .pill,
+    .legend-item,
+    .canvas-badge {
       padding: 9px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--line);
       background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--line);
+      color: var(--muted);
       font-size: 13px;
       font-weight: 700;
     }
 
     .pill.flow {
+      color: #925810;
       background: var(--amber-soft);
-      color: #9b5c13;
-      border-color: rgba(217, 138, 23, 0.16);
-    }
-
-    .pill.instruction {
-      background: var(--red-soft);
-      color: #99293b;
-      border-color: rgba(212, 75, 95, 0.16);
+      border-color: rgba(207, 134, 24, 0.18);
     }
 
     .pill.review {
-      background: var(--blue-soft);
       color: #145991;
+      background: var(--blue-soft);
       border-color: rgba(20, 108, 200, 0.16);
     }
 
     .pill.ready {
+      color: #0b6d53;
       background: var(--green-soft);
-      color: #0a6d53;
       border-color: rgba(15, 138, 105, 0.16);
     }
 
-    .layout {
+    .pill.goal {
+      color: #9b2f42;
+      background: var(--red-soft);
+      border-color: rgba(211, 76, 96, 0.18);
+    }
+
+    .boundary-note {
+      margin-bottom: 24px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(20, 108, 200, 0.12);
+      background: rgba(255, 255, 255, 0.84);
+      color: var(--muted);
+      line-height: 1.75;
+    }
+
+    .tool-grid {
       display: grid;
-      grid-template-columns: minmax(360px, 430px) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
       gap: 24px;
       align-items: start;
     }
@@ -191,29 +208,36 @@
       line-height: 1.8;
     }
 
-    .beginner-panel {
-      margin-top: 18px;
+    .starter-panel,
+    .section-block {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(20, 108, 200, 0.08);
+    }
+
+    .starter-box {
+      margin-top: 14px;
       padding: 18px;
       border-radius: var(--radius-lg);
-      background: linear-gradient(180deg, rgba(219, 238, 255, 0.92), rgba(255, 255, 255, 0.94));
+      background: linear-gradient(180deg, rgba(226, 239, 255, 0.9), rgba(255, 255, 255, 0.95));
       border: 1px solid rgba(20, 108, 200, 0.14);
     }
 
-    .beginner-panel h3,
+    .starter-box h3,
     .section-block h3,
-    .info-panel h3 {
-      margin: 0 0 6px;
-      font-size: 18px;
+    .detail-card h4,
+    .result-card h3,
+    .summary h3 {
+      margin: 0 0 8px;
     }
 
-    .beginner-panel p,
+    .starter-box p,
     .section-block p,
-    .info-panel p,
+    .detail-card p,
+    .summary p,
     .result-card p,
     .result-item,
-    .rule-item,
-    .clarify-list li,
-    .project-list li {
+    .rule-item {
       color: var(--muted);
       font-size: 14px;
       line-height: 1.75;
@@ -224,22 +248,23 @@
       gap: 8px;
     }
 
+    .field + .field {
+      margin-top: 14px;
+    }
+
     .field label {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       font-size: 14px;
       font-weight: 800;
     }
 
     .field-map {
-      display: inline-flex;
-      align-items: center;
       padding: 6px 10px;
-      border-radius: 999px;
       background: rgba(20, 108, 200, 0.08);
-      color: #2e638e;
+      color: #2d638e;
       font-size: 12px;
       font-weight: 700;
       white-space: nowrap;
@@ -247,32 +272,32 @@
 
     textarea {
       width: 100%;
-      min-height: 92px;
+      min-height: 96px;
       resize: vertical;
       border: 1px solid var(--line);
       border-radius: var(--radius-md);
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.94);
       padding: 14px 16px;
       color: var(--text);
       line-height: 1.65;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
     }
 
     textarea:focus {
       outline: none;
-      border-color: rgba(20, 108, 200, 0.45);
+      border-color: rgba(20, 108, 200, 0.42);
       box-shadow: 0 0 0 4px rgba(20, 108, 200, 0.08);
       transform: translateY(-1px);
     }
 
     textarea::placeholder {
-      color: #8b9caf;
+      color: #8a9caf;
     }
 
     button {
       border: none;
-      border-radius: 999px;
       padding: 14px 20px;
+      border-radius: 999px;
       font-weight: 800;
       cursor: pointer;
       transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
@@ -284,144 +309,35 @@
 
     .primary {
       color: #fff;
-      background: linear-gradient(135deg, #146cc8, #1699ce);
+      background: linear-gradient(135deg, #146cc8, #1490ce);
       box-shadow: 0 12px 24px rgba(20, 108, 200, 0.24);
     }
 
     .secondary {
       color: var(--text);
-      background: rgba(255, 255, 255, 0.96);
+      background: rgba(255, 255, 255, 0.98);
       border: 1px solid var(--line);
-    }
-
-    .quick-chip {
-      padding: 10px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.96);
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 800;
-    }
-
-    .helper-banner,
-    .boundary-note {
-      margin-top: 16px;
-      padding: 14px 16px;
-      border-radius: var(--radius-md);
-      font-size: 14px;
-      line-height: 1.75;
     }
 
     .helper-banner {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
       border: 1px dashed rgba(20, 108, 200, 0.24);
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.92);
       color: #2b648f;
+      font-size: 14px;
+      line-height: 1.75;
     }
 
     .helper-banner.alert {
       border-style: solid;
       background: var(--amber-soft);
-      color: #8d5314;
-    }
-
-    .boundary-note {
-      margin-bottom: 24px;
-      background: rgba(255, 255, 255, 0.9);
-      border: 1px solid rgba(20, 108, 200, 0.1);
-      color: var(--muted);
-    }
-
-    .recognition-grid {
-      display: grid;
-      gap: 14px;
-      margin-top: 18px;
-    }
-
-    .info-panel {
-      padding: 16px;
-      border-radius: var(--radius-lg);
-      background: rgba(255, 255, 255, 0.92);
-      border: 1px solid var(--line);
-    }
-
-    .info-panel.warning {
-      background: linear-gradient(180deg, rgba(255, 241, 218, 0.92), rgba(255, 255, 255, 0.96));
-      border-color: rgba(217, 138, 23, 0.18);
-    }
-
-    .hidden {
-      display: none;
-    }
-
-    .core-mode-hidden { display: none !important; }
-    .core-layout { grid-template-columns: 1fr !important; }
-    .core-input { max-width: 920px; margin: 0 auto; }
-
-    .recognition-list {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      margin-top: 12px;
-    }
-
-    .recognition-item {
-      padding: 12px;
-      border-radius: var(--radius-sm);
-      background: rgba(245, 250, 255, 0.96);
-      border: 1px solid var(--line);
-    }
-
-    .recognition-item strong {
-      display: block;
-      margin-bottom: 4px;
-      font-size: 12px;
-      color: var(--muted);
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-    }
-
-    .recognition-item span {
-      display: block;
-      font-size: 15px;
-      font-weight: 800;
-      color: var(--text);
-      line-height: 1.6;
-      word-break: break-word;
-    }
-
-    .confidence-high {
-      color: var(--green);
-    }
-
-    .confidence-medium {
-      color: #a66417;
-    }
-
-    .confidence-low {
-      color: var(--red);
-    }
-
-    .clarify-list,
-    .project-list {
-      margin: 12px 0 0;
-      padding-left: 18px;
-    }
-
-    .section-block {
-      margin-top: 22px;
-      padding-top: 18px;
-      border-top: 1px solid rgba(20, 108, 200, 0.08);
-    }
-
-    .input-grid {
-      display: grid;
-      gap: 14px;
-      margin-top: 14px;
+      color: #8e5414;
     }
 
     .canvas-card {
-      padding-bottom: 20px;
+      margin-top: 24px;
     }
 
     .canvas-header {
@@ -433,37 +349,30 @@
       margin-bottom: 16px;
     }
 
-    .canvas-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 12px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.92);
-      border: 1px solid var(--line);
-      color: var(--muted);
-      font-size: 13px;
-      font-weight: 700;
-    }
-
     .canvas-shell {
       position: relative;
-      border-radius: calc(var(--radius-xl) - 6px);
+      min-height: 440px;
       padding: 18px;
+      border-radius: calc(var(--radius-xl) - 6px);
       border: 1px solid var(--line);
       background:
-        linear-gradient(180deg, rgba(255,255,255,0.97), rgba(244,249,255,0.95)),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(244, 249, 255, 0.96)),
         linear-gradient(90deg, rgba(20, 108, 200, 0.03) 1px, transparent 1px),
         linear-gradient(rgba(20, 108, 200, 0.03) 1px, transparent 1px);
       background-size: auto, 28px 28px, 28px 28px;
-      min-height: 440px;
-      transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+      transition: border-color 0.24s ease, box-shadow 0.24s ease, transform 0.24s ease;
     }
 
     .canvas-shell.active {
-      border-color: rgba(20, 108, 200, 0.38);
-      box-shadow: 0 0 0 4px rgba(20, 108, 200, 0.1), 0 18px 40px rgba(20, 108, 200, 0.14);
+      border-color: rgba(20, 108, 200, 0.34);
+      box-shadow: 0 0 0 4px rgba(20, 108, 200, 0.08), 0 18px 40px rgba(20, 108, 200, 0.12);
       transform: translateY(-2px);
+    }
+
+    canvas {
+      width: 100%;
+      height: 400px;
+      display: block;
     }
 
     .canvas-tooltip {
@@ -495,29 +404,6 @@
       color: #8fd7ff;
     }
 
-    canvas {
-      width: 100%;
-      height: 400px;
-      display: block;
-    }
-
-    .legend {
-      margin-top: 14px;
-    }
-
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 10px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.92);
-      border: 1px solid var(--line);
-      color: var(--muted);
-      font-size: 13px;
-      font-weight: 700;
-    }
-
     .dot {
       width: 12px;
       height: 12px;
@@ -537,12 +423,11 @@
     }
 
     .summary {
-      margin-top: 24px;
+      margin-top: 22px;
       padding: 18px 20px;
     }
 
     .summary h3 {
-      margin: 0 0 8px;
       font-size: 14px;
       color: var(--muted);
     }
@@ -550,8 +435,8 @@
     .summary p {
       margin: 0;
       font-size: 16px;
-      line-height: 1.8;
       font-weight: 700;
+      color: var(--text);
     }
 
     .results {
@@ -565,13 +450,12 @@
       padding: 18px;
       border-radius: var(--radius-lg);
       border: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.9);
-      min-height: 176px;
+      background: rgba(255, 255, 255, 0.92);
       box-shadow: 0 10px 28px rgba(33, 65, 93, 0.06);
+      min-height: 180px;
     }
 
     .result-card h3 {
-      margin: 0 0 10px;
       font-size: 14px;
       color: var(--muted);
     }
@@ -584,8 +468,7 @@
       letter-spacing: -0.03em;
     }
 
-    .result-list,
-    .rule-list {
+    .result-list {
       display: grid;
       gap: 10px;
     }
@@ -600,16 +483,10 @@
       font-weight: 700;
     }
 
-    .rule-item strong {
-      color: var(--blue);
-    }
-
     .detail-panel {
       margin-top: 18px;
-      border-radius: var(--radius-lg);
-      border: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.86);
       overflow: hidden;
+      border-radius: var(--radius-lg);
     }
 
     .detail-panel summary {
@@ -636,12 +513,13 @@
     }
 
     .detail-panel[open] summary::after {
-      content: "−";
+      content: "-";
     }
 
     .detail-body {
       padding: 0 18px 18px;
       display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
     }
 
@@ -652,19 +530,14 @@
       background: rgba(248, 251, 255, 0.96);
     }
 
-    .detail-card h4 {
-      margin: 0 0 8px;
-      font-size: 14px;
-      color: var(--muted);
+    .hidden {
+      display: none;
     }
 
-    @media (max-width: 1120px) {
-      .layout,
-      .results {
-        grid-template-columns: 1fr;
-      }
-
-      .recognition-list {
+    @media (max-width: 1100px) {
+      .tool-grid,
+      .results,
+      .detail-body {
         grid-template-columns: 1fr;
       }
     }
@@ -677,18 +550,23 @@
       .hero,
       .card,
       .summary,
-      .boundary-note {
-        padding: 18px;
+      .detail-panel {
+        padding-left: 18px;
+        padding-right: 18px;
         border-radius: 22px;
       }
 
       .field label {
-        align-items: flex-start;
         flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .field-map {
+        white-space: normal;
       }
 
       canvas {
-        height: 470px;
+        height: 460px;
       }
     }
   </style>
@@ -696,228 +574,158 @@
 <body>
   <div class="page">
     <section class="hero">
-      <div class="eyebrow">Rule-Based Classroom Demo</div>
-      <h1>模糊任务 → 初版流程 → 规则诊断 → 下一步建议</h1>
-      <p class="subtitle">这个页面不是万能 AI，而是一个可解释的规则型流程引导器。它先把新手口中的模糊任务整理成六问初稿，再用固定规则诊断当前卡在任务定义、流程拆解、提示词层还是复盘层。</p>
+      <div class="eyebrow">Industrial Engineering x AI</div>
+      <h1>AI 工作流诊断器</h1>
+      <p class="subtitle">这个工具用六个问题把一个模糊任务压缩成可诊断对象，再判断问题更可能出在目标、流程、验收还是复盘，而不是一上来就继续改 prompt。</p>
       <div class="hero-actions">
-        <button class="primary" id="jumpToInputBtn" type="button">开始生成初稿</button>
-        <button class="secondary" id="exampleBtn" type="button">加载研究示例</button>
+        <button class="primary" id="jumpToInputBtn" type="button">开始诊断</button>
+        <button class="secondary" id="exampleBtn" type="button">加载示例</button>
       </div>
-      <div class="tag-row">
-        <span class="tag">课堂展示 Demo</span>
-        <span class="tag">纯前端静态页面</span>
-        <span class="tag">规则 + 模板生成</span>
-        <span class="tag">不接 API / 不接后端</span>
+      <div class="hero-tags">
+        <span class="tag">六问输入</span>
+        <span class="tag">流程定位</span>
+        <span class="tag">下一步建议</span>
       </div>
     </section>
 
     <div class="boundary-note">
-      适合在课堂里说明一件事：当用户只会说“我想做一个求职软件”时，真正缺的不是更强的模型，而是先得到一版可修改、可解释、可诊断的流程初稿。
+      它不是自动执行器，也不是 prompt 美化器。它的作用是先定位问题出在哪一段人机协作流程，再决定下一步应该补目标、补流程、补验收，还是进入执行。
     </div>
 
-    <div class="layout">
+    <div class="tool-grid">
       <section class="card" id="inputCard">
-        <h2>新手模式与六问初稿</h2>
-        <p class="lead">先输入一句模糊任务。系统会尝试识别任务类型、命中关键词、选择模板，并填入六问。若输入太短或太泛，则先要求补充关键澄清信息，不强行生成完整流程。</p>
+        <h2>补全诊断信息</h2>
+        <p class="lead">如果你现在只有一句模糊任务，可以先生成一版六问初稿；如果你已经知道流程和标准，可以直接填写下面六问，然后点击“生成诊断”。</p>
 
-        <div class="beginner-panel">
-          <h3>我现在只知道一个模糊任务</h3>
-          <p>输入一句话即可。系统优先生成可修改的初版流程，而不是要求你一开始就自己拆完整链路。</p>
-          <div class="field">
-            <label for="beginnerTask">我想用 AI 做什么？</label>
-            <textarea id="beginnerTask" placeholder="例如：我想做一个求职软件。"></textarea>
-          </div>
-          <div class="action-row">
-            <button class="primary" id="generateFlowBtn" type="button">生成初版流程</button>
-          </div>
-          <div class="quick-row">
-            <button class="quick-chip" type="button" data-quick-task="做求职软件">做求职软件</button>
-            <button class="quick-chip" type="button" data-quick-task="写行业研究">写行业研究</button>
-            <button class="quick-chip" type="button" data-quick-task="评审方案">评审方案</button>
-            <button class="quick-chip" type="button" data-quick-task="改写文章">改写文章</button>
-            <button class="quick-chip" type="button" data-quick-task="准备面试">准备面试</button>
-          </div>
-        </div>
-
-        <div class="helper-banner" id="guideBanner">新手模式还没有触发。先输入一个模糊任务，再让系统生成一版可修改的六问初稿。</div>
-
-        <div class="recognition-grid">
-          <article class="info-panel" id="recognitionPanel">
-            <h3>任务识别结果</h3>
-            <p>当前识别结果由规则和模板生成，只是初稿，不代表任务已经拆对。你仍然需要人工修改六问内容。</p>
-            <div class="recognition-list">
-              <div class="recognition-item">
-                <strong>识别类型</strong>
-                <span id="recognitionType">待输入</span>
-              </div>
-              <div class="recognition-item">
-                <strong>命中关键词</strong>
-                <span id="recognitionKeywords">暂无</span>
-              </div>
-              <div class="recognition-item">
-                <strong>使用模板</strong>
-                <span id="recognitionTemplate">暂无</span>
-              </div>
-              <div class="recognition-item">
-                <strong>匹配置信度</strong>
-                <span id="recognitionConfidence">待判断</span>
-              </div>
+        <div class="starter-panel">
+          <div class="starter-box">
+            <h3>先输入一句真实任务</h3>
+            <p>系统会先给出一版六问骨架，帮助你把模糊任务变成可诊断对象。它只是起点，不是最终答案。</p>
+            <div class="field">
+              <label for="beginnerTask">我想让 AI 帮我做什么？</label>
+              <textarea id="beginnerTask" placeholder="例如：我想做一个求职管理工具，先帮助用户整理岗位、简历和投递跟进。"></textarea>
             </div>
-          </article>
-
-          <article class="info-panel warning hidden" id="clarifyPanel">
-            <h3>先补三条澄清信息</h3>
-            <p>输入还太模糊，先不要直接生成完整方案。补清下面三问后，再重新生成初版流程。</p>
-            <ul class="clarify-list">
-              <li>这个任务给谁用？</li>
-              <li>它主要解决什么问题？</li>
-              <li>你希望先做演示版、MVP，还是完整版本？</li>
-            </ul>
-          </article>
-
-          <article class="info-panel warning hidden" id="projectPanel">
-            <h3>复杂任务提示</h3>
-            <p>当前任务可能是项目型任务。建议不要直接让 AI 出“完整产品”，而是先拆成下面五块。</p>
-            <ul class="project-list">
-              <li>需求澄清</li>
-              <li>功能拆解</li>
-              <li>页面设计</li>
-              <li>数据结构</li>
-              <li>验收标准</li>
-            </ul>
-          </article>
+            <div class="action-row">
+              <button class="primary" id="generateFlowBtn" type="button">生成六问初稿</button>
+            </div>
+          </div>
         </div>
+
+        <div class="helper-banner" id="guideBanner">如果当前任务还很模糊，先用上面的输入框生成六问初稿；如果你已经清楚自己的任务，也可以直接填写下面六问。</div>
 
         <div class="section-block">
           <h3>六问诊断输入</h3>
-          <p>这六问不是理论问卷，而是为了把任务压缩成一条可执行、可诊断的人机协作链路。</p>
-          <div class="input-grid">
-            <div class="field">
-              <label for="task">1. 任务是什么？<span class="field-map">映射：目标定义</span></label>
-              <textarea id="task" placeholder="例如：先做一个面向求职者的课堂 Demo，帮助用户整理岗位、简历和投递跟进。"></textarea>
-            </div>
-            <div class="field">
-              <label for="flow">2. 流程如何拆？<span class="field-map">映射：子任务拆解</span></label>
-              <textarea id="flow" placeholder="例如：明确目标 → 明确对象和边界 → 准备上下文 → 拆分子任务 → AI 生成初稿 → 人工判断 → 修正复盘。"></textarea>
-            </div>
-            <div class="field">
-              <label for="roles">3. 每一步谁做？<span class="field-map">映射：AI / 人工分工</span></label>
-              <textarea id="roles" placeholder="例如：我负责边界、判断和验收；AI 负责初稿、结构化整理和备选方案。"></textarea>
-            </div>
-            <div class="field">
-              <label for="handoff">4. 交接标准是什么？<span class="field-map">映射：上下文 / 验收点</span></label>
-              <textarea id="handoff" placeholder="例如：输入前要有目标用户、阶段、约束；输出后至少要有页面清单、功能边界、字段表和验收标准。"></textarea>
-            </div>
-            <div class="field">
-              <label for="waste">5. 哪里可能浪费？<span class="field-map">映射：风险判断</span></label>
-              <textarea id="waste" placeholder="例如：一上来就让 AI 生成完整产品、反复返工、提示词越改越散、上下文来回补。"></textarea>
-            </div>
-            <div class="field">
-              <label for="standardize">6. 如何沉淀标准？<span class="field-map">映射：修正复盘</span></label>
-              <textarea id="standardize" placeholder="例如：沉淀需求澄清清单、功能拆解模板、验收清单、可复用提示词骨架。"></textarea>
-            </div>
+          <p>这六问会被映射到下方的固定流程链路，用来定位问题更可能出在哪个节点。</p>
+
+          <div class="field">
+            <label for="task">1. 任务是什么？<span class="field-map">映射：任务定义</span></label>
+            <textarea id="task" placeholder="例如：先做一个面向求职者的最小工具，帮助用户整理岗位、简历和投递跟进。"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="flow">2. 流程如何拆？<span class="field-map">映射：流程拆解</span></label>
+            <textarea id="flow" placeholder="例如：明确目标 -> 准备资料 -> 拆子任务 -> AI 生成初稿 -> 人工判断 -> 修正复盘。"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="roles">3. 每一步谁做？<span class="field-map">映射：人机分工</span></label>
+            <textarea id="roles" placeholder="例如：我负责目标、判断和验收；AI 负责整理信息、生成初稿和给出备选方案。"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="handoff">4. 交接标准是什么？<span class="field-map">映射：输入/输出/验收</span></label>
+            <textarea id="handoff" placeholder="例如：输入前要有目标用户、约束和阶段；输出后至少要有功能清单、字段表和通过标准。"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="waste">5. 哪里有浪费？<span class="field-map">映射：返工/空转/污染</span></label>
+            <textarea id="waste" placeholder="例如：一上来就让 AI 做完整产品、反复返工、来回补上下文、结果总是漂移。"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="standardize">6. 如何标准化？<span class="field-map">映射：复盘沉淀</span></label>
+            <textarea id="standardize" placeholder="例如：沉淀需求澄清清单、功能拆解模板、验收检查表和复盘记录。"></textarea>
           </div>
         </div>
 
-        <div class="action-row">
+        <div class="action-row" style="margin-top: 18px;">
           <button class="primary" id="diagnoseBtn" type="button">生成诊断</button>
           <button class="secondary" id="resetBtn" type="button">清空输入</button>
         </div>
+
         <div id="diagnosisSource" class="helper-banner hidden"></div>
       </section>
 
-      <section class="card canvas-card" id="canvasCard">
+      <section class="card">
         <div class="canvas-header">
           <div>
-            <h2>问题定位 Canvas</h2>
-            <p class="lead">诊断后系统会高亮更可能出问题的环节。重点不是图本身，而是图和规则如何一起解释“为什么下一步应该先补流程，而不是直接继续问 AI”。</p>
+            <h2>问题定位图</h2>
+            <p class="lead">系统会把你的六问映射到这条固定的人机协作链路，并高亮更可能出问题的节点。</p>
           </div>
           <div class="canvas-badge" id="canvasBadge">等待诊断</div>
         </div>
+
         <div class="canvas-shell" id="canvasShell">
-          <canvas id="flowCanvas" width="1040" height="400" aria-label="任务流程诊断图"></canvas>
+          <canvas id="flowCanvas" width="1040" height="400" aria-label="AI 工作流诊断图"></canvas>
           <div class="canvas-tooltip" id="canvasTooltip" aria-hidden="true"></div>
         </div>
-        <div class="legend">
+
+        <div class="legend" style="margin-top: 14px;">
           <span class="legend-item"><span class="dot normal"></span>普通节点</span>
-          <span class="legend-item"><span class="dot warn"></span>需要关注</span>
+          <span class="legend-item"><span class="dot warn"></span>关注节点</span>
           <span class="legend-item"><span class="dot bad"></span>高风险节点</span>
         </div>
+
+        <section class="summary" id="summaryBox">
+          <h3>诊断结论</h3>
+          <p>当前还没有诊断结果。先补全六问，再点击“生成诊断”。</p>
+        </section>
+
+        <section class="results">
+          <article class="result-card">
+            <h3>当前问题层级</h3>
+            <div class="result-main" id="layerMain">待诊断</div>
+            <div class="pill-row" id="layerTags">
+              <span class="pill ready">等待输入</span>
+            </div>
+          </article>
+
+          <article class="result-card">
+            <h3>关键风险点</h3>
+            <div class="result-list" id="riskList">
+              <div class="result-item">暂无关键问题</div>
+            </div>
+          </article>
+
+          <article class="result-card">
+            <h3>下一步建议</h3>
+            <div class="result-main" id="nextStepMain">待生成</div>
+            <p id="nextStepNote">生成诊断后，这里会明确告诉你下一步是先补目标、先拆流程、先补验收，还是可以进入执行。</p>
+          </article>
+        </section>
+
+        <details class="detail-panel">
+          <summary>查看详细依据</summary>
+          <div class="detail-body">
+            <div class="detail-card">
+              <h4>本次诊断做了什么</h4>
+              <div class="result-list" id="actionList">
+                <div class="result-item">等待诊断动作</div>
+              </div>
+            </div>
+            <div class="detail-card">
+              <h4>系统边界提醒</h4>
+              <div class="result-list" id="ruleList">
+                <div class="rule-item">这是一个先定位问题层级的诊断工具，不是自动执行器。</div>
+              </div>
+            </div>
+          </div>
+        </details>
       </section>
     </div>
-
-    <section class="summary" id="summaryBox">
-      <h3>诊断摘要</h3>
-      <p>当前还没有诊断结果。先输入一句真实任务，生成六问初稿，再点击“生成诊断”。</p>
-    </section>
-
-    <section class="results">
-      <article class="result-card">
-        <h3>当前问题层级</h3>
-        <div class="result-main" id="layerMain">待诊断</div>
-        <div class="pill-row" id="layerTags">
-          <span class="pill ready">等待输入</span>
-        </div>
-      </article>
-
-      <article class="result-card">
-        <h3>关键风险点</h3>
-        <div class="result-list" id="riskList">
-          <div class="result-item">暂无风险点</div>
-        </div>
-      </article>
-
-      <article class="result-card">
-        <h3>下一步建议</h3>
-        <div class="result-main" id="nextStepMain">待生成</div>
-        <p id="nextStepNote">生成诊断后，这里会明确告诉你下一步是先补目标、先拆项目、还是进入提示词优化。</p>
-      </article>
-
-      <article class="result-card" id="promptCard">
-        <h3>是否进入提示词优化</h3>
-        <div class="result-main" id="promptAdvice">待判断</div>
-        <p id="promptAdviceNote">默认先检查任务定义、流程和验收点，只有明确命中提示词层问题时才建议继续优化提示词。</p>
-      </article>
-
-      <article class="result-card" id="assetCard">
-        <h3>建议沉淀资产</h3>
-        <div class="pill-row" id="assetTags">
-          <span class="pill ready">等待诊断</span>
-        </div>
-      </article>
-
-      <article class="result-card" id="ruleCard">
-        <h3>命中规则 / 诊断依据</h3>
-        <div class="rule-list" id="ruleList">
-          <div class="rule-item">等待规则命中</div>
-        </div>
-      </article>
-    </section>
-
-    <details class="detail-panel">
-      <summary>查看详细说明</summary>
-      <div class="detail-body">
-        <div class="detail-card">
-          <h4>本次诊断做了什么</h4>
-          <div class="result-list" id="actionList">
-            <div class="result-item">等待诊断动作</div>
-          </div>
-        </div>
-        <div class="detail-card">
-          <h4>规则边界提醒</h4>
-          <div class="result-list">
-            <div class="result-item">这是规则和模板驱动的课堂 Demo，不接 AI API，不替代真实产品规划。</div>
-            <div class="result-item">当任务是项目型问题时，系统只负责引导拆解，不负责生成完整工业级方案。</div>
-            <div class="result-item">如果模板命中较弱，系统会回落到通用 AI 协作流程，并要求人工继续改写。</div>
-          </div>
-        </div>
-      </div>
-    </details>
   </div>
 
   <script>
-    const CORE_SIX_QUESTION_MODE = true;
-
     const fields = {
       task: document.getElementById("task"),
       flow: document.getElementById("flow"),
@@ -935,143 +743,60 @@
     const riskList = document.getElementById("riskList");
     const nextStepMain = document.getElementById("nextStepMain");
     const nextStepNote = document.getElementById("nextStepNote");
-    const promptAdvice = document.getElementById("promptAdvice");
-    const promptAdviceNote = document.getElementById("promptAdviceNote");
-    const assetTags = document.getElementById("assetTags");
     const ruleList = document.getElementById("ruleList");
     const actionList = document.getElementById("actionList");
     const canvasBadge = document.getElementById("canvasBadge");
-    const recognitionType = document.getElementById("recognitionType");
-    const recognitionKeywords = document.getElementById("recognitionKeywords");
-    const recognitionTemplate = document.getElementById("recognitionTemplate");
-    const recognitionConfidence = document.getElementById("recognitionConfidence");
-    const clarifyPanel = document.getElementById("clarifyPanel");
-    const projectPanel = document.getElementById("projectPanel");
-    const canvasCard = document.getElementById("canvasCard");
     const canvasShell = document.getElementById("canvasShell");
     const canvas = document.getElementById("flowCanvas");
     const ctx = canvas.getContext("2d");
     const canvasTooltip = document.getElementById("canvasTooltip");
 
-    const nodes = [
-      { key: "goal", title: "明确目标", desc: "任务到底要做成什么", x: 54, y: 62, w: 150, h: 74 },
-      { key: "boundary", title: "对象与边界", desc: "给谁用，做多大", x: 244, y: 62, w: 150, h: 74 },
-      { key: "context", title: "准备上下文", desc: "材料、约束、输入标准", x: 434, y: 62, w: 150, h: 74 },
-      { key: "split", title: "拆分子任务", desc: "把大任务压成小闭环", x: 624, y: 62, w: 150, h: 74 },
-      { key: "prompt", title: "AI 生成初稿", desc: "让 AI 出第一版结构", x: 814, y: 62, w: 150, h: 74 },
-      { key: "judgment", title: "人工判断", desc: "判断是否可用、可讲、可验收", x: 314, y: 236, w: 180, h: 74 },
-      { key: "review", title: "修正复盘", desc: "沉淀模板、清单和 SOP", x: 576, y: 236, w: 180, h: 74 }
-    ];
-
-    const baseStatus = Object.fromEntries(nodes.map(node => [node.key, "normal"]));
-    const templates = {
+    const starterTemplates = {
       jobApp: {
-        typeLabel: "产品 / 软件规划",
-        templateName: "求职软件课堂 Demo 模板",
-        task: "先做一个面向求职者的课堂 Demo，帮助用户整理岗位信息、管理简历版本和记录投递跟进，不直接展开成完整产品。",
-        flow: "明确目标用户与问题 → 约束版本范围为课堂 Demo / MVP → 拆出最小功能闭环 → 列页面与关键字段 → AI 生成页面结构与文案初稿 → 人工判断优先级 → 修正复盘。",
-        roles: "我负责目标用户、功能边界、优先级和验收；AI 负责整理需求、生成页面结构、字段建议和说明文案；最终由我决定保留哪些功能。",
-        handoff: "输入前要说明用户是求职者、核心问题是管理岗位和求职资料、当前阶段是课堂 Demo 或 MVP；输出后至少要有功能边界、页面清单、关键字段和验收标准。",
-        waste: "容易一上来就让 AI 做完整软件，跳过需求澄清、功能拆解、页面设计和验收标准，导致后面反复返工。",
-        standardize: "沉淀需求澄清清单、功能拆解模板、页面清单模板、字段表模板和验收标准清单。",
-        nextStep: "先把“求职软件”缩成一个能演示的最小闭环，再让 AI 出页面清单、字段表和一版页面文案。",
-        genericFallback: false
+        task: "先做一个面向求职者的最小工具，帮助用户整理岗位、简历和投递跟进。",
+        flow: "明确目标用户 -> 确定本轮边界 -> 准备岗位与简历资料 -> 拆成功能清单 -> AI 生成初稿 -> 人工判断 -> 修正复盘。",
+        roles: "我负责目标、优先级、判断和验收；AI 负责整理信息、生成功能初稿和提供备选方案。",
+        handoff: "输入前要有目标用户、阶段和约束；输出后至少要有功能清单、字段表和通过标准。",
+        waste: "一上来就让 AI 做完整产品，容易导致反复返工和来回补上下文。",
+        standardize: "沉淀需求澄清清单、功能拆解模板、验收检查表和复盘记录。"
       },
       research: {
-        typeLabel: "研究 / 分析任务",
-        templateName: "行业研究初稿模板",
-        task: "用 AI 协助完成一版行业研究初稿，重点是研究结构、关键判断和结论框架，而不是直接生成最终报告。",
-        flow: "明确研究问题 → 确定对象与边界 → 准备资料与来源约束 → 拆出研究维度 → AI 生成研究框架和初稿 → 人工核验事实与判断 → 修正复盘。",
-        roles: "我负责定题、边界、资料把关和结论判断；AI 负责整理结构、生成提纲、压缩信息和输出初稿；最后由我核验事实和推理。",
-        handoff: "输入前要有研究主题、研究对象、时间边界、材料来源和目标读者；输出后至少要区分事实、判断、风险和待补证据。",
-        waste: "容易背景堆太多、结论太快、提示词反复改、结构不稳定，导致来回补上下文。",
-        standardize: "沉淀研究输入清单、资料整理模板、结论校验清单和常用研究结构模板。",
-        nextStep: "先明确研究问题、材料来源和边界，再让 AI 生出结构化提纲和关键判断列表。",
-        genericFallback: false
-      },
-      review: {
-        typeLabel: "评审 / 判断任务",
-        templateName: "方案评审模板",
-        task: "用 AI 协助评审一份方案，输出关键问题、优先级和修改建议，而不是直接给泛泛结论。",
-        flow: "明确评审目标 → 明确评审对象与标准 → 准备方案全文与约束 → 拆出评审维度 → AI 生成问题清单初稿 → 人工判断优先级与依据 → 修正复盘。",
-        roles: "我负责确定评审标准、取舍逻辑和最终判断；AI 负责整理问题、归类风险和生成修改建议草稿。",
-        handoff: "输入前要有方案全文、评审目标、评审标准和输出格式；输出后至少要有问题等级、原因依据和修改建议。",
-        waste: "如果评审标准不清，就会出现观点发散、问题重复、输出无法直接拿来沟通。",
-        standardize: "沉淀评审标准模板、问题等级说明、方案评审清单和反馈格式模板。",
-        nextStep: "先把评审标准说清楚，再让 AI 出问题清单和修改建议初稿。",
-        genericFallback: false
-      },
-      rewrite: {
-        typeLabel: "写作 / 改写任务",
-        templateName: "文章改写模板",
-        task: "用 AI 改写一篇文章，目标是保留核心意思、统一风格并提高可读性，而不是只做表面润色。",
-        flow: "明确目标读者与风格 → 明确要保留和不能改的内容 → 准备原文与约束 → 拆成结构、语气、信息密度三个子任务 → AI 生成改写初稿 → 人工判断取舍 → 修正复盘。",
-        roles: "我负责判断风格是否合适、哪些内容必须保留；AI 负责改写、重组段落和给出多个版本。",
-        handoff: "输入前要有原文、目标读者、语气、字数范围和禁改部分；输出后至少要有改写稿、改动说明和可选版本。",
-        waste: "如果目标读者和风格不清，改写就容易越改越偏，来回返工。",
-        standardize: "沉淀改写约束清单、风格提示词骨架、改稿检查表和常用输出格式。",
-        nextStep: "先定义读者、语气和禁改信息，再让 AI 出一版改写稿和改动说明。",
-        genericFallback: false
-      },
-      interview: {
-        typeLabel: "面试准备任务",
-        templateName: "面试准备模板",
-        task: "用 AI 帮助准备面试，先整理岗位要求、问题清单和回答框架，再决定是否继续模拟问答。",
-        flow: "明确岗位与目标公司 → 明确面试环节与边界 → 准备 JD、简历和经历素材 → 拆出高频问题与回答结构 → AI 生成问题清单和回答初稿 → 人工判断真实性与重点 → 修正复盘。",
-        roles: "我负责提供真实经历、判断表达是否可信；AI 负责整理岗位要求、提炼问题、生成回答框架和模拟追问。",
-        handoff: "输入前要有 JD、简历、目标岗位和薄弱项；输出后至少要有高频问题、回答结构、示例表达和追问点。",
-        waste: "如果没有岗位信息和真实经历，回答会空泛，练得越多越假。",
-        standardize: "沉淀岗位分析模板、STAR 事件库、回答检查表和模拟面试清单。",
-        nextStep: "先把岗位要求和你的经历素材对齐，再让 AI 出问题清单和回答框架。",
-        genericFallback: false
+        task: "用 AI 协助完成一版行业研究初稿，重点是结构、判断和结论框架，而不是直接生成最终报告。",
+        flow: "明确研究问题 -> 确定对象与边界 -> 准备资料和来源 -> 拆研究维度 -> AI 生成研究框架 -> 人工校验 -> 修正复盘。",
+        roles: "我负责定题、边界、资料把关和结论判断；AI 负责整理结构、生成提纲和压缩信息。",
+        handoff: "输入前要有研究主题、对象、时间边界和材料来源；输出后要区分事实、判断、风险和待补证据。",
+        waste: "背景堆得太多、结论出得太快、来回补上下文，会导致多轮低效返工。",
+        standardize: "沉淀研究输入清单、资料整理模板、结论校验清单和常用研究结构。"
       },
       generic: {
-        typeLabel: "通用 AI 协作任务",
-        templateName: "通用 AI 协作流程",
-        task: "先把任务说清楚，再用 AI 帮忙生成初稿，不直接把模糊目标交给 AI 做到底。",
-        flow: "明确目标 → 明确对象和边界 → 准备上下文 → 拆分子任务 → AI 生成初稿 → 人工判断 → 修正复盘。",
-        roles: "我负责目标、边界、判断和验收；AI 负责生成初稿、结构化整理和备选方案。",
-        handoff: "输入前要有目标对象、任务边界、素材和阶段；输出后要能说明结果给谁用、做到什么程度、如何判断是否可用。",
-        waste: "容易因为目标过泛、边界不清或提示过散而反复返工。",
-        standardize: "沉淀任务澄清清单、输入模板、输出检查表和复盘记录模板。",
-        nextStep: "先补清目标对象、问题和阶段，再让 AI 生成某一个子任务的初稿。",
-        genericFallback: true
+        task: "先把任务说清楚，再让 AI 帮忙生成初稿，而不是把模糊目标直接交给 AI 做到底。",
+        flow: "明确目标 -> 明确对象和边界 -> 准备上下文 -> 拆子任务 -> AI 生成初稿 -> 人工判断 -> 修正复盘。",
+        roles: "我负责目标、边界、判断和验收；AI 负责生成初稿、结构化整理和给出备选方案。",
+        handoff: "输入前要有目标对象、任务边界和阶段；输出后要说明结果给谁用、做到什么程度、如何验收。",
+        waste: "目标过泛、流程没拆开、上下文来回补，会导致重复返工。",
+        standardize: "沉淀任务澄清清单、输入模板、输出检查表和复盘记录模板。"
       }
     };
 
-    const scenarioRules = [
-      { key: "jobApp", label: "产品 / 软件规划", keywords: ["求职", "软件", "招聘", "岗位", "简历", "投递"] },
-      { key: "research", label: "研究 / 分析任务", keywords: ["行业", "研究", "分析", "调研", "报告", "洞察"] },
-      { key: "review", label: "评审 / 判断任务", keywords: ["评审", "评估", "方案", "提案", "review", "审稿"] },
-      { key: "rewrite", label: "写作 / 改写任务", keywords: ["改写", "重写", "润色", "文章", "文案", "摘要"] },
-      { key: "interview", label: "面试准备任务", keywords: ["面试", "岗位", "自我介绍", "八股", "问答", "简历"] }
+    const nodes = [
+      { key: "goal", title: "任务定义", desc: "要做什么，做到什么程度", x: 70, y: 70, w: 144, h: 74 },
+      { key: "context", title: "上下文准备", desc: "资料、约束、输入条件", x: 250, y: 70, w: 144, h: 74 },
+      { key: "prompt", title: "指令输入", desc: "把任务转成 AI 请求", x: 430, y: 70, w: 144, h: 74 },
+      { key: "output", title: "AI 输出", desc: "形成中间结果或草案", x: 610, y: 70, w: 144, h: 74 },
+      { key: "judgment", title: "人工判断", desc: "是否通过，是否进入下一步", x: 790, y: 70, w: 170, h: 74 },
+      { key: "review", title: "修正复盘", desc: "改错、收敛、沉淀资产", x: 430, y: 240, w: 170, h: 78 }
     ];
 
-    const vaguePatterns = [
-      "做个东西",
-      "做一个东西",
-      "搞个东西",
-      "帮我分析",
-      "分析一下",
-      "做点东西",
-      "做个项目",
-      "搞个项目",
-      "弄个软件",
-      "弄个系统"
-    ];
-
-    const projectWords = ["系统", "软件", "平台", "工具", "项目"];
-    let currentScenario = "generic";
-    let currentRecognition = null;
+    const baseStatus = Object.fromEntries(nodes.map(node => [node.key, "normal"]));
     let currentNodeReasons = Object.fromEntries(nodes.map(node => [node.key, []]));
     let renderedNodes = nodes.map(node => ({ ...node }));
 
     function textLength(text) {
-      return text.replace(/\s+/g, "").length;
+      return (text || "").replace(/\s+/g, "").length;
     }
 
     function normalize(text) {
-      return text.toLowerCase().replace(/\s+/g, "");
+      return (text || "").trim().toLowerCase();
     }
 
     function hasAny(text, words) {
@@ -1092,140 +817,57 @@
       return div;
     }
 
-    function createRuleItem(html) {
+    function createRuleItem(text) {
       const div = document.createElement("div");
       div.className = "rule-item";
-      div.innerHTML = html;
+      div.textContent = text;
       return div;
     }
 
-    function setChildren(target, nodesToAppend) {
-      target.replaceChildren(...nodesToAppend);
+    function setChildren(target, items) {
+      target.replaceChildren(...items);
     }
 
-    function getConfidenceLabel(level) {
-      return level === "high" ? "高" : level === "medium" ? "中" : "低";
+    function getTagType(layer) {
+      if (layer === "目标层") return "goal";
+      if (layer === "复盘层") return "review";
+      if (layer === "可进入执行") return "ready";
+      return "flow";
     }
 
-    function getConfidenceClass(level) {
-      return level === "high" ? "confidence-high" : level === "medium" ? "confidence-medium" : "confidence-low";
+    function detectStarterTemplate(text) {
+      const raw = normalize(text);
+      if (!raw) return "generic";
+      if (hasAny(raw, ["求职", "简历", "投递", "岗位"])) return "jobApp";
+      if (hasAny(raw, ["研究", "调研", "报告", "分析", "行业"])) return "research";
+      return "generic";
     }
 
-    function analyzeTask(text) {
-      const raw = text.trim();
-      const normalized = normalize(raw);
-      const projectLike = hasAny(raw, projectWords);
-      const hitVaguePattern = vaguePatterns.some(pattern => normalized.includes(pattern));
+    function fillFromStarter(text) {
+      const key = detectStarterTemplate(text);
+      const template = starterTemplates[key];
 
-      let bestRule = null;
-      let maxHits = 0;
-      let matchedKeywords = [];
-
-      scenarioRules.forEach(rule => {
-        const hits = rule.keywords.filter(keyword => raw.includes(keyword));
-        if (hits.length > maxHits) {
-          maxHits = hits.length;
-          bestRule = rule;
-          matchedKeywords = hits;
-        }
-      });
-
-      const tooShort = textLength(raw) < 8;
-      const needsClarification = !raw || hitVaguePattern || (tooShort && maxHits === 0);
-      const scenarioKey = bestRule ? bestRule.key : "generic";
-      const confidence = maxHits >= 2 ? "high" : maxHits === 1 ? "medium" : "low";
-
-      return {
-        raw,
-        scenarioKey: needsClarification ? "generic" : scenarioKey,
-        typeLabel: needsClarification ? "待澄清任务" : (bestRule ? bestRule.label : templates.generic.typeLabel),
-        matchedKeywords,
-        templateName: needsClarification
-          ? "暂不套用完整模板"
-          : (bestRule ? templates[scenarioKey].templateName : templates.generic.templateName),
-        confidence,
-        projectLike,
-        needsClarification,
-        genericFallback: !bestRule,
-        hitVaguePattern
-      };
-    }
-
-    function updateRecognitionPanel(recognition) {
-      recognitionType.textContent = recognition.typeLabel;
-      recognitionKeywords.textContent = recognition.matchedKeywords.length ? recognition.matchedKeywords.join(" / ") : "未命中明确关键词";
-      recognitionTemplate.textContent = recognition.templateName;
-      recognitionConfidence.textContent = getConfidenceLabel(recognition.confidence);
-      recognitionConfidence.className = getConfidenceClass(recognition.confidence);
-    }
-
-    function updateProjectPanel(projectLike) {
-      projectPanel.classList.toggle("hidden", !projectLike);
-    }
-
-    function fillFieldsFromTemplate(template) {
+      beginnerTask.value = text;
       fields.task.value = template.task;
       fields.flow.value = template.flow;
       fields.roles.value = template.roles;
       fields.handoff.value = template.handoff;
       fields.waste.value = template.waste;
       fields.standardize.value = template.standardize;
-    }
 
-    function setClarificationState(text) {
-      currentScenario = "generic";
-      fields.task.value = text;
-      fields.flow.value = "";
-      fields.roles.value = "";
-      fields.handoff.value = "";
-      fields.waste.value = "";
-      fields.standardize.value = "";
-      clarifyPanel.classList.remove("hidden");
-      guideBanner.classList.add("alert");
-      guideBanner.textContent = "输入过于模糊，系统先不生成完整方案。请先补：给谁用、解决什么问题、先做演示版 / MVP 还是完整版本。";
-      summaryBox.innerHTML = "<h3>诊断摘要</h3><p>系统判断当前输入还不具备直接生成完整流程的条件。先补澄清信息，再重新生成初版流程。</p>";
-    }
-
-    function setGeneratedState(template, recognition) {
-      clarifyPanel.classList.add("hidden");
       guideBanner.classList.remove("alert");
-      guideBanner.textContent = template.genericFallback
-        ? "没有命中更具体模板，已回落到通用 AI 协作流程。请把这版初稿当作骨架，再人工改写成你的真实任务。"
-        : "已根据识别结果生成六问初稿。接下来请重点修改目标对象、边界和验收标准，再点击“生成诊断”。";
-      summaryBox.innerHTML = `<h3>诊断摘要</h3><p>当前已生成一版可修改的六问初稿。识别类型为“${recognition.typeLabel}”，模板是“${recognition.templateName}”。这只是规则生成的起点，不是最终答案。</p>`;
-    }
-
-    function applyTemplateFromText(text) {
-      const recognition = analyzeTask(text);
-      currentRecognition = recognition;
-      beginnerTask.value = text;
-      updateRecognitionPanel(recognition);
-      updateProjectPanel(recognition.projectLike);
-
-      if (recognition.needsClarification) {
-        setClarificationState(text);
-        return;
-      }
-
-      const template = templates[recognition.scenarioKey];
-      currentScenario = recognition.scenarioKey;
-      fillFieldsFromTemplate(template);
-      setGeneratedState(template, recognition);
+      guideBanner.textContent = "已生成一版六问初稿。请重点修改目标对象、边界、交接标准和浪费描述，再点击“生成诊断”。";
       document.getElementById("inputCard").scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-
-    function addNodeReason(bucket, key, text) {
-      bucket[key].push(text);
     }
 
     function getNodeColor(status) {
       if (status === "danger") {
-        return { fill: "#ffe4ea", stroke: "#d44b5f", glow: "rgba(212, 75, 95, 0.16)", text: "#932d3d" };
+        return { fill: "#ffe4ea", stroke: "#d34c60", glow: "rgba(211, 76, 96, 0.16)", text: "#942d3d" };
       }
       if (status === "warn") {
-        return { fill: "#fff3de", stroke: "#d98a17", glow: "rgba(217, 138, 23, 0.16)", text: "#995d14" };
+        return { fill: "#fff3de", stroke: "#cf8618", glow: "rgba(207, 134, 24, 0.16)", text: "#985d13" };
       }
-      return { fill: "#f7fbff", stroke: "#bfd1e2", glow: "rgba(20, 108, 200, 0.06)", text: "#16324a" };
+      return { fill: "#f7fbff", stroke: "#bfd1e2", glow: "rgba(20, 108, 200, 0.06)", text: "#17304a" };
     }
 
     function roundRectPath(context, x, y, w, h, r) {
@@ -1262,6 +904,27 @@
       ctx.restore();
     }
 
+    function wrapText(context, text, x, y, maxWidth, lineHeight) {
+      let line = "";
+      let currentY = y;
+      const chars = text.split("");
+
+      chars.forEach(char => {
+        const testLine = line + char;
+        if (context.measureText(testLine).width > maxWidth && line) {
+          context.fillText(line, x, currentY);
+          line = char;
+          currentY += lineHeight;
+        } else {
+          line = testLine;
+        }
+      });
+
+      if (line) {
+        context.fillText(line, x, currentY);
+      }
+    }
+
     function getCanvasMetrics() {
       const rect = canvas.getBoundingClientRect();
       const viewWidth = rect.width || 1040;
@@ -1285,26 +948,15 @@
       }));
 
       ctx.clearRect(0, 0, viewWidth, viewHeight);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.56)";
       ctx.fillRect(0, 0, viewWidth, viewHeight);
 
-      drawArrow(204 * sx, 99 * sy, 244 * sx, 99 * sy);
-      drawArrow(394 * sx, 99 * sy, 434 * sx, 99 * sy);
-      drawArrow(584 * sx, 99 * sy, 624 * sx, 99 * sy);
-      drawArrow(774 * sx, 99 * sy, 814 * sx, 99 * sy);
-      drawArrow(889 * sx, 136 * sy, 666 * sx, 236 * sy);
-      drawArrow(404 * sx, 236 * sy, 404 * sx, 173 * sy);
-      drawArrow(494 * sx, 273 * sy, 576 * sx, 273 * sy);
-      drawArrow(576 * sx, 236 * sy, 500 * sx, 136 * sy);
-
-      ctx.save();
-      ctx.setLineDash([8, 8]);
-      ctx.strokeStyle = "rgba(20, 108, 200, 0.16)";
-      ctx.beginPath();
-      ctx.moveTo(220 * sx, 182 * sy);
-      ctx.lineTo(790 * sx, 182 * sy);
-      ctx.stroke();
-      ctx.restore();
+      drawArrow(214 * sx, 107 * sy, 250 * sx, 107 * sy);
+      drawArrow(394 * sx, 107 * sy, 430 * sx, 107 * sy);
+      drawArrow(574 * sx, 107 * sy, 610 * sx, 107 * sy);
+      drawArrow(754 * sx, 107 * sy, 790 * sx, 107 * sy);
+      drawArrow(875 * sx, 144 * sy, 600 * sx, 240 * sy);
+      drawArrow(430 * sx, 278 * sy, 214 * sx, 144 * sy);
 
       renderedNodes.forEach(node => {
         const color = getNodeColor(statusMap[node.key]);
@@ -1329,26 +981,6 @@
       });
     }
 
-    function wrapText(context, text, x, y, maxWidth, lineHeight) {
-      let line = "";
-      const chars = text.split("");
-      let lineY = y;
-      chars.forEach(char => {
-        const testLine = line + char;
-        const width = context.measureText(testLine).width;
-        if (width > maxWidth && line) {
-          context.fillText(line, x, lineY);
-          line = char;
-          lineY += lineHeight;
-        } else {
-          line = testLine;
-        }
-      });
-      if (line) {
-        context.fillText(line, x, lineY);
-      }
-    }
-
     function resizeCanvasForDpi() {
       const ratio = window.devicePixelRatio || 1;
       const rect = canvas.getBoundingClientRect();
@@ -1363,6 +995,7 @@
     function showCanvasTooltip(nodeKey, clientX, clientY) {
       const node = renderedNodes.find(item => item.key === nodeKey);
       if (!node) return;
+
       const reasons = currentNodeReasons[nodeKey] || [];
       canvasTooltip.innerHTML = `<strong>${node.title}</strong>${reasons.length ? reasons.join("<br>") : node.desc}`;
       canvasTooltip.classList.add("visible");
@@ -1395,6 +1028,7 @@
       const rect = canvas.getBoundingClientRect();
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
+
       return renderedNodes.find(node => (
         x >= node.x &&
         x <= node.x + node.w &&
@@ -1409,105 +1043,207 @@
       canvasShell.classList.add("active");
     }
 
-    function applyCoreSixQuestionMode() {
-      document.querySelectorAll(".hero-actions, .hero .tag-row, .boundary-note, .beginner-panel, #guideBanner, .recognition-grid, #canvasCard, #summaryBox, .detail-panel, #promptCard, #assetCard, #ruleCard, .field-map").forEach(function (el) {
-        el.classList.add("core-mode-hidden");
-      });
-
-      document.querySelector(".hero h1").textContent = "AI 六问诊断 Demo";
-      document.querySelector(".hero .subtitle").textContent = "把一个真实任务压缩成六问，再判断问题更可能卡在目标、流程、验收，还是复盘。";
-
-      document.querySelector(".layout").classList.add("core-layout");
-      document.getElementById("inputCard").classList.add("core-input");
+    function resetDiagnosisState() {
+      layerMain.textContent = "待诊断";
+      setChildren(layerTags, [createTag("等待输入", "ready")]);
+      setChildren(riskList, [createResultItem("暂无关键问题")]);
+      nextStepMain.textContent = "待生成";
+      nextStepNote.textContent = "生成诊断后，这里会明确告诉你下一步是先补目标、先拆流程、先补验收，还是可以进入执行。";
+      setChildren(actionList, [createResultItem("等待诊断动作")]);
+      setChildren(ruleList, [createRuleItem("这是一个先定位问题层级的诊断工具，不是自动执行器。")]);
+      summaryBox.innerHTML = "<h3>诊断结论</h3><p>当前还没有诊断结果。先补全六问，再点击“生成诊断”。</p>";
+      canvasBadge.textContent = "等待诊断";
+      canvasShell.classList.remove("active");
+      hideCanvasTooltip();
+      currentNodeReasons = Object.fromEntries(nodes.map(node => [node.key, []]));
+      drawDiagram(baseStatus);
     }
 
-    function diagnoseCoreMode() {
-      var values = {
-        task: fields.task.value.trim(),
-        flow: fields.flow.value.trim(),
-        roles: fields.roles.value.trim(),
-        handoff: fields.handoff.value.trim(),
-        waste: fields.waste.value.trim(),
-        standardize: fields.standardize.value.trim()
-      };
+    function showFallbackIndicator(message) {
+      const el = document.getElementById("diagnosisSource");
+      el.classList.remove("hidden");
+      el.classList.add("alert");
+      el.textContent = message || "当前为规则回退结果，说明 AI 诊断未成功返回。";
+    }
 
-      var taskLen = textLength(values.task);
-      var flowLen = textLength(values.flow);
-      var rolesLen = textLength(values.roles);
-      var handoffLen = textLength(values.handoff);
-      var standardizeLen = textLength(values.standardize);
-      var wasteText = values.waste;
+    function hideFallbackIndicator() {
+      const el = document.getElementById("diagnosisSource");
+      el.classList.add("hidden");
+      el.classList.remove("alert");
+      el.textContent = "";
+    }
 
-      var layer = "";
-      var problem = "";
-      var next = "";
-      var nextAction = "";
+    function showErrorIndicator(message) {
+      resetDiagnosisState();
+      showFallbackIndicator(message);
+    }
 
-      // A. 目标层
-      var vaguePatterns = ["做东西", "搞个东西", "帮我分析", "做项目", "做个工具", "做个软件", "做个东西", "搞个项目", "弄个软件", "弄个系统"];
-      var isVague = vaguePatterns.some(function (w) { return values.task.includes(w); });
+    function renderDiagnosisResult(data) {
+      const status = { ...baseStatus };
+      const reasons = Object.fromEntries(nodes.map(node => [node.key, []]));
 
-      var objectWords = ["给", "面向", "产品经理", "求职者", "运营", "老师", "学生", "开发者", "设计师", "团队"];
-      var outputWords = ["助手", "工具", "页面", "Demo", "demo", "原型", "清单", "报告", "方案", "系统", "软件", "平台"];
-      var usageWords = ["整理", "分析", "管理", "生成", "评审", "改写", "准备", "帮助", "协助", "辅助"];
-      var hasTargetInfo = hasAny(values.task, objectWords) || hasAny(values.task, outputWords) || hasAny(values.task, usageWords);
+      if (data.layer === "目标层") {
+        status.goal = "danger";
+        status.context = "warn";
+        reasons.goal.push("任务目标、对象或范围仍不够清楚。");
+        reasons.context.push("目标不清会直接影响后面的输入准备。");
+      } else if (data.layer === "流程层") {
+        status.goal = "warn";
+        status.prompt = "warn";
+        status.output = "warn";
+        reasons.goal.push("目标大体清楚，但还没有拆成稳定步骤。");
+        reasons.prompt.push("任务没有拆开时，AI 输入很难稳定。");
+        reasons.output.push("没有明确步骤链，输出容易飘。");
+      } else if (data.layer === "验收层") {
+        status.context = "warn";
+        status.judgment = "danger";
+        reasons.context.push("输入条件和交接标准还不够明确。");
+        reasons.judgment.push("没有稳定验收点，结果是否可用难以判断。");
+      } else if (data.layer === "复盘层") {
+        status.review = "danger";
+        status.judgment = "warn";
+        reasons.review.push("流程存在返工风险，但缺少稳定的沉淀机制。");
+        reasons.judgment.push("没有把有效做法沉淀下来，后面还会重复踩坑。");
+      } else if (data.layer === "可进入执行") {
+        reasons.goal.push("任务目标已经基本清楚。");
+        reasons.review.push("流程已具备进入执行的最低完整度。");
+      }
+
+      currentNodeReasons = reasons;
+      drawDiagram(status);
+      flashCanvasHighlight();
+      canvasBadge.textContent = data.source === "ai" ? "AI 诊断完成" : "规则诊断完成";
+
+      layerMain.textContent = data.layer;
+      setChildren(layerTags, [createTag(data.layer, getTagType(data.layer))]);
+
+      const riskItems = [data.problem];
+      if (Array.isArray(data.reasoning)) {
+        data.reasoning.forEach(item => {
+          if (item && !riskItems.includes(item)) {
+            riskItems.push(item);
+          }
+        });
+      }
+      setChildren(riskList, riskItems.map(createResultItem));
+
+      nextStepMain.textContent = data.next_action || "待生成";
+      nextStepNote.textContent = data.next_detail || "等待下一步建议。";
+
+      const detailItems = [
+        `诊断来源：${data.source === "ai" ? "AI 诊断" : "规则回退"}`,
+        `当前层级：${data.layer}`,
+        `置信度：${data.confidence || "中"}`
+      ];
+      if (Array.isArray(data.reasoning) && data.reasoning.length) {
+        data.reasoning.forEach(item => detailItems.push(item));
+      }
+      setChildren(actionList, detailItems.map(createResultItem));
+
+      const ruleItems = [
+        "系统会优先判断目标、流程、验收和复盘问题，而不是默认把问题推给 prompt。",
+        data.source === "ai"
+          ? "当前结果来自 AI 诊断路径，但仍应被理解为下一步建议，而不是最终决策。"
+          : "当前结果来自规则回退路径，说明系统在无 AI 或 AI 失败时仍保持最小可用。"
+      ];
+      setChildren(ruleList, ruleItems.map(createRuleItem));
+
+      summaryBox.innerHTML = `<h3>诊断结论</h3><p>${data.problem} 当前建议是“${data.next_action}”。请先按这个方向修正流程，再决定是否继续优化 prompt。</p>`;
+
+      if (data.source === "ai" && data.fallback_used === false) {
+        hideFallbackIndicator();
+      } else {
+        showFallbackIndicator();
+      }
+
+      canvasShell.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function localFallbackDiagnose(values) {
+      const taskLen = textLength(values.task);
+      const flowLen = textLength(values.flow);
+      const rolesLen = textLength(values.roles);
+      const handoffLen = textLength(values.handoff);
+      const standardizeLen = textLength(values.standardize);
+      const wasteText = values.waste || "";
+
+      const vaguePatterns = ["做个东西", "搞个东西", "帮我分析", "做项目", "做个工具", "做个软件", "搞个项目", "弄个软件", "弄个系统"];
+      const objectWords = ["给", "面向", "产品经理", "求职者", "运营", "老师", "学生", "开发者", "设计师", "团队"];
+      const outputWords = ["助手", "工具", "页面", "demo", "原型", "清单", "报告", "方案", "系统", "软件", "平台"];
+      const usageWords = ["整理", "分析", "管理", "生成", "评审", "改写", "准备", "帮助", "协助", "辅助"];
+
+      const isVague = vaguePatterns.some(pattern => values.task.includes(pattern));
+      const hasTargetInfo = hasAny(values.task, objectWords) || hasAny(values.task, outputWords) || hasAny(values.task, usageWords);
+      const hasFlowChain = /(?:->|先|再|然后|最后)/.test(values.flow);
+      const hasHandoffTerms = /(?:输入|输出|标准|验收|至少)/.test(values.handoff);
+      const hasWasteLoop = /(?:返工|反复|重复|来回)/.test(wasteText);
 
       if (taskLen < 10 || isVague || (taskLen < 16 && !hasTargetInfo)) {
-        layer = "目标层";
-        problem = "任务目标还不够清楚，用户对象、问题和范围没有说透。";
-        next = "先补清这个任务给谁用、解决什么问题、这一轮做到什么程度。";
-        nextAction = "先补目标";
-      }
-      // B. 流程层
-      else if (flowLen < 16 || rolesLen < 10 || !hasAny(values.flow, ["→", "先", "再", "然后"])) {
-        layer = "流程层";
-        problem = "你知道想做什么，但还没有把任务拆成可执行步骤。";
-        next = "先把流程改成 4 到 6 步，并明确每一步由 AI 还是人工完成。";
-        nextAction = "先拆流程";
-      }
-      // C. 验收层
-      else if (handoffLen < 14 || !hasAny(values.handoff, ["输入", "输出", "标准", "验收", "至少"])) {
-        layer = "验收层";
-        problem = "交接标准和验收条件不清，后面很难判断结果是否可用。";
-        next = "补充输入前需要什么信息、输出后至少要满足什么标准。";
-        nextAction = "先补验收";
-      }
-      // D. 复盘层
-      else if (standardizeLen < 10 || hasAny(wasteText, ["返工", "反复", "重复", "来回"])) {
-        layer = "复盘层";
-        problem = "当前流程容易反复返工，但还没有形成稳定的复盘和沉淀机制。";
-        next = "先沉淀一个最小检查清单、模板或 SOP，避免下次重复踩坑。";
-        nextAction = "先做复盘";
-      }
-      // E. 默认通过
-      else {
-        layer = "可进入执行";
-        problem = "当前六问已经比较完整，可以进入下一步执行或细化产出。";
-        next = "按当前流程推进，并在执行后继续补充验收标准和复盘清单。";
-        nextAction = "进入执行";
+        return {
+          layer: "目标层",
+          problem: "任务目标还不够清楚，用户对象、问题和范围没有说透。",
+          next_action: "先补目标",
+          next_detail: "先补清这个任务给谁用、解决什么问题、这一轮做到什么程度。",
+          reasoning: ["任务定义过泛", "目标对象或范围不清"],
+          confidence: "低",
+          source: "rule",
+          fallback_used: true
+        };
       }
 
-      var tagType = "flow";
-      if (layer === "复盘层") tagType = "review";
-      if (layer === "可进入执行") tagType = "ready";
+      if (flowLen < 16 || rolesLen < 10 || !hasFlowChain) {
+        return {
+          layer: "流程层",
+          problem: "你知道想做什么，但还没有把任务拆成可执行步骤。",
+          next_action: "先拆流程",
+          next_detail: "先把流程改成 4 到 6 步，并明确每一步由 AI 还是人工完成。",
+          reasoning: ["流程拆解不足", "人机分工还不够清楚"],
+          confidence: "低",
+          source: "rule",
+          fallback_used: true
+        };
+      }
 
-      layerMain.textContent = layer;
-      setChildren(layerTags, [createTag(layer, tagType)]);
-      setChildren(riskList, [createResultItem(problem)]);
-      nextStepMain.textContent = nextAction;
-      nextStepNote.textContent = next;
-    }
+      if (handoffLen < 14 || !hasHandoffTerms) {
+        return {
+          layer: "验收层",
+          problem: "交接标准和验收条件不清，后面很难判断结果是否可用。",
+          next_action: "先补验收",
+          next_detail: "补充输入前需要什么信息，输出后至少要满足什么标准。",
+          reasoning: ["缺少输入输出标准", "缺少稳定验收点"],
+          confidence: "低",
+          source: "rule",
+          fallback_used: true
+        };
+      }
 
-    function resetDiagnosisState() {
-      layerMain.textContent = "\u5f85\u8bca\u65ad";
-      setChildren(layerTags, [createTag("\u7b49\u5f85\u8f93\u5165", "ready")]);
-      setChildren(riskList, [createResultItem("\u6682\u65e0\u5173\u952e\u95ee\u9898")]);
-      nextStepMain.textContent = "\u5f85\u751f\u6210";
-      nextStepNote.textContent = "\u586b\u5199\u516d\u95ee\u540e\u70b9\u51fb\u201c\u751f\u6210\u8bca\u65ad\u201d\uff0c\u8fd9\u91cc\u4f1a\u7ed9\u51fa\u6700\u57fa\u7840\u7684\u4e0b\u4e00\u6b65\u5efa\u8bae\u3002";
+      if (standardizeLen < 10 || hasWasteLoop) {
+        return {
+          layer: "复盘层",
+          problem: "当前流程容易反复返工，但还没有形成稳定的复盘和沉淀机制。",
+          next_action: "先做复盘",
+          next_detail: "先沉淀一个最小检查清单、模板或 SOP，避免下次重复踩坑。",
+          reasoning: ["存在返工回路", "标准化沉淀不足"],
+          confidence: "低",
+          source: "rule",
+          fallback_used: true
+        };
+      }
+
+      return {
+        layer: "可进入执行",
+        problem: "当前六问已经比较完整，可以进入下一步执行或细化产出。",
+        next_action: "进入执行",
+        next_detail: "按当前流程推进，并在执行后继续补充验收标准和复盘资产。",
+        reasoning: ["六问已具备最低完整度", "当前更适合进入执行而不是继续空转"],
+        confidence: "低",
+        source: "rule",
+        fallback_used: true
+      };
     }
 
     async function diagnoseWithApi() {
-      var values = {
+      const values = {
         task: fields.task.value.trim(),
         flow: fields.flow.value.trim(),
         roles: fields.roles.value.trim(),
@@ -1517,12 +1253,12 @@
       };
 
       try {
-        var resp = await fetch('/api/diagnose', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+        const resp = await fetch("/api/diagnose", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(values)
         });
-        var json = await resp.json();
+        const json = await resp.json();
 
         if (json && json.ok === true && json.data) {
           renderDiagnosisResult(json.data);
@@ -1533,373 +1269,48 @@
           showErrorIndicator(json.error.message);
           return;
         }
-      } catch (e) {
-        console.warn('API diagnose failed, falling back to local rules:', e.message);
+      } catch (err) {
+        console.warn("API diagnose failed, falling back to local rules:", err.message);
       }
 
-      diagnoseCoreMode();
+      renderDiagnosisResult(localFallbackDiagnose(values));
       showFallbackIndicator();
     }
 
-    function renderDiagnosisResult(data) {
-      layerMain.textContent = data.layer;
-
-      var tagType = 'flow';
-      if (data.layer === '复盘层') tagType = 'review';
-      if (data.layer === '可进入执行') tagType = 'ready';
-      if (data.layer === '目标层') tagType = 'instruction';
-      setChildren(layerTags, [createTag(data.layer, tagType)]);
-
-      var riskItems = [data.problem];
-      if (data.reasoning && data.reasoning.length) {
-        for (var i = 0; i < data.reasoning.length; i++) {
-          riskItems.push(data.reasoning[i]);
-        }
-      }
-      setChildren(riskList, riskItems.map(createResultItem));
-
-      nextStepMain.textContent = data.next_action;
-      nextStepNote.textContent = data.next_detail;
-
-      if (data.source === 'ai' && data.fallback_used === false) {
-        hideFallbackIndicator();
-      } else {
-        showFallbackIndicator();
-      }
-    }
-
-    function showFallbackIndicator() {
-      var el = document.getElementById('diagnosisSource');
-      if (el) {
-        el.classList.remove('hidden');
-        el.classList.add('alert');
-        el.textContent = '当前为规则回退结果，说明 AI 诊断未成功返回。';
-      }
-    }
-
-    function hideFallbackIndicator() {
-      var el = document.getElementById('diagnosisSource');
-      if (el) {
-        el.classList.add('hidden');
-        el.classList.remove('alert');
-      }
-    }
-
-    function showErrorIndicator(message) {
-      resetDiagnosisState();
-      var el = document.getElementById('diagnosisSource');
-      if (el) {
-        el.classList.remove('hidden');
-        el.classList.add('alert');
-        el.textContent = message;
-      }
-    }
-
-    function clearInputsCoreMode() {
-      Object.values(fields).forEach(function (field) {
-        field.value = "";
-      });
-      resetDiagnosisState();
-      hideFallbackIndicator();
-    }
-
-    function diagnose() {
-      if (CORE_SIX_QUESTION_MODE) return diagnoseWithApi();
-
-      const values = {
-        task: fields.task.value.trim(),
-        flow: fields.flow.value.trim(),
-        roles: fields.roles.value.trim(),
-        handoff: fields.handoff.value.trim(),
-        waste: fields.waste.value.trim(),
-        standardize: fields.standardize.value.trim()
-      };
-
-      const recognition = currentRecognition || analyzeTask(beginnerTask.value || values.task);
-      currentRecognition = recognition;
-      updateRecognitionPanel(recognition);
-      updateProjectPanel(recognition.projectLike);
-
-      const template = templates[currentScenario] || templates[recognition.scenarioKey] || templates.generic;
-      const status = { ...baseStatus };
-      const layerSet = new Set();
-      const risks = [];
-      const assets = new Set();
-      const actionNotes = [];
-      const ruleHits = [];
-      const nodeReasons = Object.fromEntries(nodes.map(node => [node.key, []]));
-      const summaryNotes = [];
-      let promptOptimization = false;
-
-      actionNotes.push("检查了任务是否已经明确目标、对象和范围。");
-      actionNotes.push("检查了流程是否已经拆成可执行的子任务链。");
-      actionNotes.push("检查了交接标准、风险描述和复盘沉淀是否足够支撑课堂 Demo。");
-
-      const taskTooShort = textLength(values.task) < 14;
-      const flowTooShort = textLength(values.flow) < 18;
-      const rolesTooShort = textLength(values.roles) < 12;
-      const handoffTooShort = textLength(values.handoff) < 16;
-      const standardizeTooShort = textLength(values.standardize) < 12;
-      const wasteTooShort = textLength(values.waste) < 8;
-      const taskText = `${beginnerTask.value} ${values.task} ${values.flow} ${values.handoff}`;
-      const projectStructureMissing = recognition.projectLike && !hasAny(taskText, ["需求", "功能", "页面", "数据", "验收"]);
-
-      if (recognition.needsClarification || taskTooShort) {
-        layerSet.add("任务定义层");
-        risks.push("目标对象、核心问题或任务阶段仍然不清。");
-        assets.add("任务澄清清单");
-        status.goal = "danger";
-        status.boundary = "warn";
-        summaryNotes.push("任务描述仍然偏泛，系统判断问题优先出在目标定义层。");
-        ruleHits.push("<strong>D01</strong> 任务输入过短或过泛 → 先补“给谁用 / 解决什么问题 / 当前阶段”。");
-        addNodeReason(nodeReasons, "goal", "任务目标仍然偏泛，系统不建议直接让 AI 继续往下生成。");
-        addNodeReason(nodeReasons, "boundary", "目标对象和版本边界不清，容易导致后续输出失控。");
-      }
-
-      if (recognition.genericFallback) {
-        layerSet.add("流程层");
-        risks.push("没有命中具体模板，当前六问只是通用兜底骨架。");
-        assets.add("通用输入模板");
-        status.split = status.split === "danger" ? "danger" : "warn";
-        summaryNotes.push("系统没有命中更具体模板，因此回落到通用 AI 协作流程。");
-        ruleHits.push("<strong>D02</strong> 未命中具体模板 → 使用通用 AI 协作流程 → 需要人工重写六问。");
-        addNodeReason(nodeReasons, "split", "当前模板是通用兜底流程，需要你继续按真实任务重写。");
-      }
-
-      if (flowTooShort || !hasAny(values.flow, ["→", "->", "先", "再", "然后", "拆", "判断"])) {
-        layerSet.add("流程层");
-        risks.push("流程拆解还不够清楚，尚未形成稳定子任务链。");
-        assets.add("流程拆解模板");
-        status.split = "danger";
-        summaryNotes.push("流程没有拆清楚，系统判断任务还停留在流程层。");
-        ruleHits.push("<strong>D03</strong> 流程描述过短或没有子任务链 → 先把大任务拆成小闭环。");
-        addNodeReason(nodeReasons, "split", "当前流程描述不够像一条可执行链路。");
-      }
-
-      if (rolesTooShort || !hasAny(values.roles, ["AI", "我", "人工", "团队"])) {
-        layerSet.add("协作层");
-        risks.push("AI 与人工的职责边界还不清，后面容易出现谁来判断的问题。");
-        assets.add("分工说明模板");
-        status.prompt = status.prompt === "danger" ? "danger" : "warn";
-        status.judgment = status.judgment === "danger" ? "danger" : "warn";
-        summaryNotes.push("人机分工不清，输出可能无法进入稳定验收。");
-        ruleHits.push("<strong>D04</strong> 分工描述不足 → 生成和判断责任未分开 → 需要补清 AI / 人工职责。");
-        addNodeReason(nodeReasons, "prompt", "AI 负责生成什么、人工负责判断什么，还不够清楚。");
-        addNodeReason(nodeReasons, "judgment", "如果没有明确判断者，输出很难形成稳定决策。");
-      }
-
-      if (handoffTooShort || !hasAny(values.handoff, ["输入", "输出", "标准", "验收", "至少"])) {
-        layerSet.add("验收层");
-        risks.push("交接标准和验收点不足，输出很难被稳定判断。");
-        assets.add("验收标准清单");
-        status.context = status.context === "danger" ? "danger" : "warn";
-        status.judgment = "danger";
-        summaryNotes.push("缺少输入和输出标准，系统把问题上推到验收层。");
-        ruleHits.push("<strong>D05</strong> 交接标准过弱 → 缺少输入约束和输出验收点 → 先补标准再推进。");
-        addNodeReason(nodeReasons, "context", "上下文输入标准不足，会直接影响 AI 初稿质量。");
-        addNodeReason(nodeReasons, "judgment", "没有验收点，人工判断就会失去依据。");
-      }
-
-      if (!wasteTooShort && hasAny(values.waste, ["提示词", "指令", "输出格式", "格式", "口吻"])) {
-        layerSet.add("提示词层");
-        risks.push("当前问题已明显进入提示词或输出格式层。");
-        assets.add("提示词骨架");
-        promptOptimization = true;
-        status.prompt = "danger";
-        status.judgment = status.judgment === "danger" ? "danger" : "warn";
-        summaryNotes.push("系统检测到你已经在描述提示词或格式问题，可以考虑进入提示词优化。");
-        ruleHits.push("<strong>D06</strong> 风险描述中出现提示词 / 指令 / 输出格式 → 说明问题已进入提示词层。");
-        addNodeReason(nodeReasons, "prompt", "你描述的问题已经直接落在提示词和格式约束上。");
-        addNodeReason(nodeReasons, "judgment", "输出格式不稳定通常也会连带影响判断效率。");
-      }
-
-      if (!wasteTooShort && hasAny(values.waste, ["返工", "反复", "重复", "来回"])) {
-        layerSet.add("复盘层");
-        risks.push("当前流程存在明显返工回路，修正机制没有被沉淀。");
-        assets.add("复盘记录模板");
-        status.review = "warn";
-        status.judgment = status.judgment === "danger" ? "danger" : "warn";
-        summaryNotes.push("多次返工说明修正和复盘机制还没有形成闭环。");
-        ruleHits.push("<strong>D07</strong> 风险描述中出现返工 / 反复 / 来回 → 说明修正复盘链路需要加强。");
-        addNodeReason(nodeReasons, "review", "返工频繁通常说明复盘没有沉淀成规则资产。");
-      }
-
-      if (standardizeTooShort) {
-        layerSet.add("复盘层");
-        risks.push("沉淀资产还不够，今天解决了问题，明天可能还会再犯。");
-        assets.add("SOP");
-        assets.add("检查清单");
-        status.review = "danger";
-        summaryNotes.push("标准化字段过弱，说明任务还停留在一次性操作，而不是可复用流程。");
-        ruleHits.push("<strong>D08</strong> 标准化描述过短 → 缺少 SOP / 清单 / 模板 → 需要补复盘沉淀。");
-        addNodeReason(nodeReasons, "review", "缺少标准化沉淀，系统判断这里是高风险节点。");
-      }
-
-      if (projectStructureMissing) {
-        layerSet.add("项目拆解层");
-        risks.push("项目型任务尚未拆到需求、功能、页面、数据和验收标准。");
-        assets.add("项目拆解清单");
-        status.boundary = "danger";
-        status.split = "danger";
-        summaryNotes.push("任务带有项目属性，但拆解还停留在大目标层。");
-        ruleHits.push("<strong>D09</strong> 命中“系统 / 软件 / 平台 / 工具 / 项目”但缺少项目拆解字段 → 先做项目化分解。");
-        addNodeReason(nodeReasons, "boundary", "项目型任务先缺的通常不是页面，而是边界和范围。");
-        addNodeReason(nodeReasons, "split", "没有把项目拆到功能、页面和验收标准，后面很难继续推进。");
-      }
-
-      if (!layerSet.size) {
-        layerSet.add("可进入执行层");
-        assets.add("SOP");
-        assets.add("检查清单");
-        summaryNotes.push("六问已经比较完整，当前可以进入具体执行或继续细化产出。");
-        ruleHits.push("<strong>D10</strong> 六问完整且未命中高风险规则 → 可以进入执行层。");
-        status.goal = "normal";
-        status.boundary = "normal";
-        status.context = "normal";
-        status.split = "normal";
-        status.prompt = "normal";
-        status.judgment = "normal";
-        status.review = "normal";
-        addNodeReason(nodeReasons, "goal", "当前目标定义已经足够支撑下一步执行。");
-        addNodeReason(nodeReasons, "review", "标准化和复盘描述也具备基础。");
-      }
-
-      currentNodeReasons = nodeReasons;
-      drawDiagram(status);
-      flashCanvasHighlight();
-      canvasBadge.textContent = "已完成规则诊断";
-
-      const layerLabels = [...layerSet];
-      layerMain.textContent = layerLabels.join(" / ");
-      setChildren(layerTags, layerLabels.map(label => {
-        if (label.includes("提示词")) return createTag(label, "instruction");
-        if (label.includes("复盘")) return createTag(label, "review");
-        if (label.includes("执行")) return createTag(label, "ready");
-        return createTag(label, "flow");
-      }));
-
-      const riskItems = risks.length ? [...new Set(risks)] : ["当前没有识别出明显风险点。"];
-      setChildren(riskList, riskItems.map(createResultItem));
-
-      promptAdvice.textContent = promptOptimization ? "是" : "否";
-      promptAdvice.className = `result-main ${promptOptimization ? "confidence-low" : "confidence-high"}`;
-      promptAdviceNote.textContent = promptOptimization
-        ? "已经命中提示词 / 输出格式类风险。可以在补清流程后，继续做提示词结构和输出格式优化。"
-        : "当前更大的问题还不在提示词层，先补目标、流程、项目拆解或验收标准更有效。";
-
-      const assetItems = assets.size ? [...assets] : ["检查清单"];
-      setChildren(assetTags, assetItems.map(item => {
-        if (item.includes("SOP") || item.includes("复盘")) return createTag(item, "review");
-        if (item.includes("提示词")) return createTag(item, "instruction");
-        return createTag(item, "flow");
-      }));
-
-      if (recognition.needsClarification) {
-        nextStepMain.textContent = "先补澄清";
-        nextStepNote.textContent = "先回答“给谁用、解决什么问题、先做 Demo / MVP 还是完整版本”，再回来生成初版流程。";
-      } else if (projectStructureMissing) {
-        nextStepMain.textContent = "先拆项目";
-        nextStepNote.textContent = "把任务先拆成需求澄清、功能拆解、页面设计、数据结构、验收标准，再让 AI 做某一块初稿。";
-      } else if (promptOptimization) {
-        nextStepMain.textContent = "进入提示词优化";
-        nextStepNote.textContent = "当前问题已经落到提示词层，可以继续优化输入结构、输出格式和判断标准。";
-      } else if (layerLabels.includes("可进入执行层")) {
-        nextStepMain.textContent = "进入执行";
-        nextStepNote.textContent = template.nextStep;
-      } else {
-        nextStepMain.textContent = "先补流程";
-        nextStepNote.textContent = template.nextStep;
-      }
-
-      const visibleRules = ruleHits.length ? [...new Set(ruleHits)] : ["<strong>D00</strong> 当前没有命中具体规则，但建议继续补六问内容后再诊断。"];
-      setChildren(ruleList, visibleRules.map(createRuleItem));
-
-      const visibleActions = actionNotes.length ? [...new Set(actionNotes)] : ["已完成基础检查。"];
-      setChildren(actionList, visibleActions.map(createResultItem));
-
-      summaryBox.innerHTML = `<h3>诊断摘要</h3><p>${summaryNotes.join(" ") || "当前信息仍然不足，建议先补清六问再继续。"} 当前结果基于规则和模板生成，只能帮助定位下一步，不会自动替你完成完整产品规划。</p>`;
-
-      canvasCard.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-
-    function fillExample() {
-      if (CORE_SIX_QUESTION_MODE) return;
-
-      beginnerTask.value = "写行业研究";
-      currentRecognition = analyzeTask(beginnerTask.value);
-      updateRecognitionPanel(currentRecognition);
-      updateProjectPanel(currentRecognition.projectLike);
-      currentScenario = "research";
-      fillFieldsFromTemplate(templates.research);
-      clarifyPanel.classList.add("hidden");
-      guideBanner.classList.remove("alert");
-      guideBanner.textContent = "已加载一组行业研究示例。你可以直接点击“生成诊断”，观察 Canvas 高亮和诊断结果如何变化。";
-      summaryBox.innerHTML = "<h3>诊断摘要</h3><p>已加载研究示例。这是一版结构较完整的六问，用来演示规则如何把问题定位到对应环节。</p>";
-    }
-
     function clearInputs() {
-      if (CORE_SIX_QUESTION_MODE) return clearInputsCoreMode();
-
+      beginnerTask.value = "";
       Object.values(fields).forEach(field => {
         field.value = "";
       });
-      beginnerTask.value = "";
-      currentScenario = "generic";
-      currentRecognition = null;
-      currentNodeReasons = Object.fromEntries(nodes.map(node => [node.key, []]));
-      guideBanner.className = "helper-banner";
-      guideBanner.textContent = "新手模式还没有触发。先输入一个模糊任务，再让系统生成一版可修改的六问初稿。";
-      clarifyPanel.classList.add("hidden");
-      projectPanel.classList.add("hidden");
-      recognitionType.textContent = "待输入";
-      recognitionKeywords.textContent = "暂无";
-      recognitionTemplate.textContent = "暂无";
-      recognitionConfidence.textContent = "待判断";
-      recognitionConfidence.className = "";
-      layerMain.textContent = "待诊断";
-      setChildren(layerTags, [createTag("等待输入", "ready")]);
-      setChildren(riskList, [createResultItem("暂无风险点")]);
-      nextStepMain.textContent = "待生成";
-      nextStepNote.textContent = "生成诊断后，这里会明确告诉你下一步是先补目标、先拆项目、还是进入提示词优化。";
-      promptAdvice.textContent = "待判断";
-      promptAdvice.className = "result-main";
-      promptAdviceNote.textContent = "默认先检查任务定义、流程和验收点，只有明确命中提示词层问题时才建议继续优化提示词。";
-      setChildren(assetTags, [createTag("等待诊断", "ready")]);
-      setChildren(ruleList, [createRuleItem("等待规则命中")]);
-      setChildren(actionList, [createResultItem("等待诊断动作")]);
-      summaryBox.innerHTML = "<h3>诊断摘要</h3><p>当前还没有诊断结果。先输入一句真实任务，生成六问初稿，再点击“生成诊断”。</p>";
-      canvasBadge.textContent = "等待诊断";
-      canvasShell.classList.remove("active");
-      hideCanvasTooltip();
-      drawDiagram(baseStatus);
+      guideBanner.classList.remove("alert");
+      guideBanner.textContent = "如果当前任务还很模糊，先用上面的输入框生成六问初稿；如果你已经清楚自己的任务，也可以直接填写下面六问。";
+      hideFallbackIndicator();
+      resetDiagnosisState();
+    }
+
+    function fillExample() {
+      beginnerTask.value = "写一份行业研究初稿";
+      fillFromStarter(beginnerTask.value);
+      guideBanner.textContent = "已加载一组研究示例。你可以直接点击“生成诊断”，观察系统如何定位问题层级。";
     }
 
     function generateStarterFlow() {
-      if (CORE_SIX_QUESTION_MODE) return;
-
       const raw = beginnerTask.value.trim();
       if (!raw) {
         guideBanner.classList.add("alert");
-        guideBanner.textContent = "请先输入一句模糊任务，例如“我想做一个求职软件”。";
+        guideBanner.textContent = "请先输入一句真实任务，再生成六问初稿。";
         return;
       }
-      applyTemplateFromText(raw);
+      fillFromStarter(raw);
     }
 
     document.getElementById("jumpToInputBtn").addEventListener("click", () => {
       document.getElementById("inputCard").scrollIntoView({ behavior: "smooth", block: "start" });
     });
-    document.getElementById("generateFlowBtn").addEventListener("click", generateStarterFlow);
-    document.getElementById("diagnoseBtn").addEventListener("click", diagnose);
     document.getElementById("exampleBtn").addEventListener("click", fillExample);
+    document.getElementById("generateFlowBtn").addEventListener("click", generateStarterFlow);
+    document.getElementById("diagnoseBtn").addEventListener("click", diagnoseWithApi);
     document.getElementById("resetBtn").addEventListener("click", clearInputs);
-
-    document.querySelectorAll("[data-quick-task]").forEach(button => {
-      button.addEventListener("click", () => {
-        beginnerTask.value = button.dataset.quickTask;
-        applyTemplateFromText(button.dataset.quickTask);
-      });
-    });
 
     canvas.addEventListener("mousemove", event => {
       const hovered = getHoveredNode(event);
@@ -1912,12 +1323,8 @@
     canvas.addEventListener("mouseleave", hideCanvasTooltip);
     window.addEventListener("resize", resizeCanvasForDpi);
 
-    if (CORE_SIX_QUESTION_MODE) {
-      applyCoreSixQuestionMode();
-      clearInputsCoreMode();
-    } else {
-      resizeCanvasForDpi();
-    }
+    resizeCanvasForDpi();
+    resetDiagnosisState();
   </script>
 </body>
 </html>
