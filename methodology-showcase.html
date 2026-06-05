@@ -1,0 +1,2704 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>工业工程 x AI 工作流诊断器｜项目展示页</title>
+  <style>
+    /* ============================================================
+       DESIGN TOKENS
+       ============================================================ */
+    :root {
+      --bg-deep: #f7f8fa;
+      --bg-panel: rgba(0,0,0,0.018);
+      --bg-panel-hover: rgba(0,0,0,0.04);
+      --line: rgba(0,0,0,0.06);
+      --line-visible: rgba(0,0,0,0.11);
+      --text: #111827;
+      --muted: rgba(30,40,60,0.56);
+      --blue: #2563eb;
+      --blue-glow: rgba(37,99,235,0.15);
+      --cyan: #0d9488;
+      --cyan-glow: rgba(13,148,136,0.13);
+      --gold: #d97706;
+      --gold-glow: rgba(217,119,6,0.13);
+      --rose: #e11d48;
+      --content: min(1280px, calc(100vw - 64px));
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --transition-cinematic: cubic-bezier(0.22, 0.61, 0.36, 1);
+    }
+
+    /* ============================================================
+       RESET & BASE
+       ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      background: var(--bg-deep);
+    }
+
+    body {
+      margin: 0;
+      font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      color: var(--text);
+      background: var(--bg-deep);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ============================================================
+       GRAIN / NOISE OVERLAY
+       ============================================================ */
+    .noise-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.038;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 256px 256px;
+    }
+
+    /* Vignette for cinematic depth */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.04) 100%);
+    }
+
+    /* ============================================================
+       CINEMATIC OPENING OVERLAY
+       ============================================================ */
+    #openingOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: var(--bg-deep);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    #openingOverlay .sweep-line {
+      position: absolute;
+      top: 45%;
+      left: -10%;
+      width: 120%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--blue), var(--cyan), transparent);
+      opacity: 0;
+      transform: scaleX(0);
+      transform-origin: left center;
+    }
+    #openingOverlay .opening-label {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      color: var(--blue);
+      opacity: 0;
+    }
+
+    /* ============================================================
+       CUSTOM CURSOR
+       ============================================================ */
+    .custom-cursor {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(180,220,255,0.55) 0%, rgba(100,180,240,0.15) 40%, transparent 70%);
+      transform: translate(-50%, -50%);
+      transition: width 0.25s, height 0.25s, background 0.25s;
+      mix-blend-mode: screen;
+      will-change: left, top;
+    }
+    .custom-cursor.hover {
+      width: 48px; height: 48px;
+      background: radial-gradient(circle, rgba(180,220,255,0.7) 0%, rgba(100,180,240,0.3) 35%, transparent 65%);
+    }
+    .custom-cursor.clicked {
+      width: 14px; height: 14px;
+      background: radial-gradient(circle, rgba(220,240,255,0.9) 0%, rgba(150,210,255,0.5) 30%, transparent 60%);
+    }
+
+    /* ============================================================
+       HERO CHAR SPLIT ANIMATION
+       ============================================================ */
+    .hero h1 .char {
+      display: inline-block;
+      opacity: 0;
+      filter: blur(6px);
+    }
+    /* GSAP handles reveal; fallback for no-JS */
+    .hero.visible .char {
+      opacity: 1;
+      filter: blur(0);
+      transition: opacity 0.3s, filter 0.3s;
+    }
+
+    /* ============================================================
+       CHAPTER FRAMING — portal/door metaphor
+       ============================================================ */
+    .chapter-num {
+      font-size: clamp(120px, 16vw, 200px);
+      font-weight: 900;
+      line-height: 0.9;
+      letter-spacing: -0.04em;
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(77,168,255,0.12);
+      position: absolute;
+      top: -60px;
+      left: -10px;
+      z-index: 0;
+      pointer-events: none;
+      user-select: none;
+    }
+    .chapter-header {
+      position: relative;
+      margin-bottom: 60px;
+    }
+    .chapter-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+    .chapter-label::before {
+      content: "";
+      width: 28px; height: 1px;
+      background: var(--line-visible);
+    }
+
+    /* ============================================================
+       INTERLUDE — cinematic breather between chapters
+       ============================================================ */
+    .interlude {
+      min-height: 50vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      position: relative;
+    }
+    .interlude-text {
+      font-size: clamp(22px, 3.5vw, 30px);
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      line-height: 1.7;
+      max-width: 600px;
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    .interlude-text.visible,
+    .interlude.visible .interlude-text,
+    .interlude.reveal-scale.visible .interlude-text {
+      opacity: 0.55;
+      transform: translateY(0);
+      transition: opacity 1.5s var(--transition-cinematic), transform 1.5s var(--transition-cinematic);
+    }
+    .interlude.visible .interlude-divider,
+    .interlude.reveal-scale.visible .interlude-divider {
+      opacity: 0.7;
+    }
+    .interlude-divider {
+      width: 40px; height: 1px;
+      background: linear-gradient(90deg, var(--blue), var(--cyan));
+      margin: 0 auto 32px;
+      opacity: 0;
+      transition: opacity 1s 0.3s;
+    }
+    .interlude-text.visible .interlude-divider,
+    .interlude .interlude-divider.visible {
+      opacity: 0.7;
+    }
+
+    /* ============================================================
+       SVG DECORATIVE ILLUSTRATIONS
+       ============================================================ */
+    .deco-illustration {
+      position: absolute;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.08;
+      transition: opacity 0.8s;
+    }
+    section:hover .deco-illustration {
+      opacity: 0.14;
+    }
+    .deco-flow {
+      top: 50%; right: -80px;
+      width: 340px; height: 340px;
+      transform: translateY(-50%);
+    }
+    .deco-gear {
+      top: 10%; left: -60px;
+      width: 260px; height: 260px;
+    }
+    .deco-nodes {
+      bottom: -40px; right: -40px;
+      width: 300px; height: 300px;
+    }
+
+    /* ============================================================
+       LIGHT SWEEP BEAMS — cinematic atmosphere
+       ============================================================ */
+    .light-sweep {
+      position: fixed;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      animation: sweepAcross var(--dur) ease-in-out infinite;
+      animation-delay: var(--delay);
+    }
+    .sweep-1 {
+      top: -20%; left: -60%;
+      width: 200%; height: 40%;
+      background: linear-gradient(105deg,
+        transparent 0%,
+        rgba(77,168,255,0.04) 30%,
+        rgba(77,168,255,0.10) 50%,
+        rgba(77,168,255,0.04) 70%,
+        transparent 100%);
+      --dur: 14s; --delay: 0s;
+      filter: blur(60px);
+    }
+    .sweep-2 {
+      top: 30%; left: -60%;
+      width: 200%; height: 35%;
+      background: linear-gradient(105deg,
+        transparent 0%,
+        rgba(60,240,200,0.03) 35%,
+        rgba(60,240,200,0.08) 50%,
+        rgba(60,240,200,0.03) 65%,
+        transparent 100%);
+      --dur: 18s; --delay: -7s;
+      filter: blur(50px);
+    }
+    .sweep-3 {
+      top: 60%; left: -60%;
+      width: 200%; height: 30%;
+      background: linear-gradient(105deg,
+        transparent 0%,
+        rgba(255,183,77,0.025) 40%,
+        rgba(255,183,77,0.06) 50%,
+        rgba(255,183,77,0.025) 60%,
+        transparent 100%);
+      --dur: 16s; --delay: -4s;
+      filter: blur(70px);
+    }
+    .sweep-4 {
+      top: 10%; left: -40%;
+      width: 180%; height: 50%;
+      background: linear-gradient(75deg,
+        transparent 0%,
+        rgba(110,180,255,0.015) 45%,
+        rgba(130,200,255,0.05) 50%,
+        rgba(110,180,255,0.015) 55%,
+        transparent 100%);
+      --dur: 20s; --delay: -11s;
+      filter: blur(80px);
+    }
+    @keyframes sweepAcross {
+      0%   { transform: translateX(-30%) translateY(0); opacity: 0; }
+      15%  { opacity: 1; }
+      45%  { opacity: 0.6; }
+      60%  { opacity: 1; }
+      85%  { opacity: 0; }
+      100% { transform: translateX(30%) translateY(-4%); opacity: 0; }
+    }
+
+    /* ============================================================
+       FLOATING GEOMETRIC RINGS
+       ============================================================ */
+    .geo-ring {
+      position: fixed;
+      pointer-events: none;
+      z-index: 0;
+      border-radius: 50%;
+      border: 1px solid transparent;
+      animation: ringFloat var(--drift-dur) ease-in-out infinite;
+      animation-delay: var(--drift-delay);
+    }
+    .ring-a {
+      width: 420px; height: 420px;
+      top: 15%; left: -8%;
+      border-color: rgba(77,168,255,0.06);
+      --drift-dur: 28s; --drift-delay: 0s;
+    }
+    .ring-b {
+      width: 280px; height: 280px;
+      top: 55%; right: -5%;
+      border-color: rgba(60,240,200,0.05);
+      --drift-dur: 24s; --drift-delay: -9s;
+    }
+    .ring-c {
+      width: 180px; height: 180px;
+      top: 70%; left: 55%;
+      border-color: rgba(255,183,77,0.04);
+      --drift-dur: 22s; --drift-delay: -15s;
+    }
+    @keyframes ringFloat {
+      0%,100% { transform: translate(0,0) rotate(0deg) scale(1); }
+      25%     { transform: translate(30px,-20px) rotate(3deg) scale(0.96); }
+      50%     { transform: translate(-15px,-40px) rotate(-2deg) scale(1.03); }
+      75%     { transform: translate(-25px,15px) rotate(2deg) scale(0.98); }
+    }
+
+    /* ============================================================
+       GEOMETRY CANVAS
+       ============================================================ */
+    #geometryCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.55;
+    }
+
+    /* ============================================================
+       AMBIENT ORBS — enhanced movement
+       ============================================================ */
+    .ambient-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(140px);
+      pointer-events: none;
+      z-index: 0;
+      will-change: transform;
+    }
+    .orb-1 {
+      width: 680px; height: 680px;
+      top: -240px; left: -200px;
+      background: var(--blue);
+      opacity: 0.06;
+      animation: orbDrift1 20s ease-in-out infinite;
+    }
+    .orb-2 {
+      width: 560px; height: 560px;
+      top: 52%; right: -220px;
+      background: var(--cyan);
+      opacity: 0.04;
+      animation: orbDrift2 24s ease-in-out infinite;
+    }
+    .orb-3 {
+      width: 500px; height: 500px;
+      bottom: -200px; left: 28%;
+      background: var(--gold);
+      opacity: 0.035;
+      animation: orbDrift3 22s ease-in-out infinite;
+    }
+    .orb-4 {
+      width: 340px; height: 340px;
+      top: 38%; left: 60%;
+      background: var(--rose);
+      opacity: 0.025;
+      animation: orbDrift4 26s ease-in-out infinite;
+    }
+
+    @keyframes orbDrift1 {
+      0%,100% { transform: translate(0,0) scale(1); }
+      25% { transform: translate(52px,32px) scale(1.04); }
+      50% { transform: translate(-14px,-18px) scale(0.97); }
+      75% { transform: translate(-36px,22px) scale(1.02); }
+    }
+    @keyframes orbDrift2 {
+      0%,100% { transform: translate(0,0) scale(1); }
+      33% { transform: translate(-58px,-28px) scale(1.05); }
+      66% { transform: translate(34px,40px) scale(0.96); }
+    }
+    @keyframes orbDrift3 {
+      0%,100% { transform: translate(0,0); }
+      50% { transform: translate(40px,-36px); }
+    }
+    @keyframes orbDrift4 {
+      0%,100% { transform: translate(0,0) scale(1); }
+      30% { transform: translate(-30px,24px) scale(1.08); }
+      60% { transform: translate(22px,-16px) scale(0.94); }
+    }
+
+    /* ============================================================
+       SCROLL PROGRESS BAR
+       ============================================================ */
+    .progress-bar {
+      position: fixed;
+      top: 0; left: 0;
+      height: 2px;
+      z-index: 200;
+      background: linear-gradient(90deg, var(--blue), var(--cyan), var(--gold));
+      width: 0%;
+      transition: width 0.1s linear;
+    }
+
+    /* ============================================================
+       NAVIGATION
+       ============================================================ */
+    .nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      padding: 14px 32px;
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+      background: linear-gradient(180deg, rgba(247,248,250,0.94) 60%, rgba(247,248,250,0) 100%);
+      backdrop-filter: blur(16px);
+    }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 15px;
+      border-radius: 999px;
+      transition: all 0.3s var(--transition-cinematic);
+      letter-spacing: 0.04em;
+      position: relative;
+    }
+    .nav a::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: rgba(37,99,235,0.07);
+      opacity: 0;
+      transform: scale(0.8);
+      transition: all 0.3s var(--transition-cinematic);
+    }
+    .nav a:hover {
+      color: var(--text);
+    }
+    .nav a:hover::after {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .nav a.active {
+      color: var(--blue);
+      background: rgba(37,99,235,0.06);
+      background: rgba(77,168,255,0.10);
+    }
+
+    /* ============================================================
+       PAGE CONTAINER
+       ============================================================ */
+    .page {
+      position: relative;
+      z-index: 1;
+      width: var(--content);
+      margin: 0 auto;
+      padding: 0 0 120px;
+    }
+
+    /* ============================================================
+       HERO — cinematic opening
+       ============================================================ */
+    .hero {
+      padding: 180px 0 100px;
+      text-align: center;
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(77,168,255,0.24);
+      background: rgba(77,168,255,0.07);
+      color: var(--blue);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 32px;
+      animation: badgeShimmer 4s ease-in-out infinite;
+    }
+    .hero-eyebrow::before {
+      content: "";
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--blue);
+      box-shadow: 0 0 14px var(--blue-glow);
+      animation: dotPulse 2s ease-in-out infinite;
+    }
+    @keyframes badgeShimmer {
+      0%,100% { box-shadow: 0 0 0 rgba(77,168,255,0); }
+      50% { box-shadow: 0 0 30px rgba(77,168,255,0.12); }
+    }
+    @keyframes dotPulse {
+      0%,100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.3; transform: scale(0.7); }
+    }
+
+    .hero h1 {
+      margin: 0 auto 22px;
+      font-size: clamp(48px, 7.5vw, 84px);
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      max-width: 980px;
+    }
+    .hero h1 .hl {
+      background: linear-gradient(135deg, var(--blue) 0%, var(--cyan) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      position: relative;
+    }
+    /* .hl itself becomes a .char block — gradient preserved on original element */
+    .hero-sub {
+      max-width: 720px;
+      margin: 0 auto 48px;
+      font-size: 17px;
+      line-height: 1.85;
+      color: var(--muted);
+    }
+    .hero-sub strong {
+      color: var(--text);
+      position: relative;
+    }
+    .hero-sub strong::after {
+      content: "";
+      position: absolute;
+      bottom: -1px; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, var(--blue), var(--cyan));
+      opacity: 0.5;
+    }
+
+    /* Hero Stats */
+    .hero-stats {
+      display: flex;
+      justify-content: center;
+      gap: 56px;
+      margin-top: 44px;
+      flex-wrap: wrap;
+    }
+    .hero-stat { text-align: center; }
+    .hero-stat .num {
+      font-size: 44px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      display: inline-block;
+    }
+    .hero-stat .num.c1 { color: var(--blue); }
+    .hero-stat .num.c2 { color: var(--cyan); }
+    .hero-stat .num.c3 { color: var(--gold); }
+    .hero-stat .lbl {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    /* Hero Principles */
+    .hero-principles {
+      margin: 38px auto 0;
+      max-width: 880px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .hero-principle {
+      padding: 18px 20px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.018);
+      text-align: left;
+      transition: all 0.4s var(--transition-cinematic);
+      cursor: default;
+    }
+    .hero-principle:hover {
+      border-color: var(--line-visible);
+      background: rgba(255,255,255,0.035);
+      transform: translateY(-2px);
+    }
+    .hero-principle .k {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      color: var(--blue);
+      text-transform: uppercase;
+    }
+    .hero-principle p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.72;
+      color: var(--muted);
+    }
+
+    /* Scroll Cue */
+    .scroll-cue {
+      margin-top: 56px;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      animation: floatCue 3.5s ease-in-out infinite;
+    }
+    .scroll-cue .line {
+      width: 1px; height: 48px;
+      background: linear-gradient(180deg, var(--line-visible), transparent);
+      position: relative;
+      overflow: hidden;
+    }
+    .scroll-cue .line::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 30%;
+      background: var(--blue);
+      opacity: 0.6;
+      animation: cueLight 2s ease-in-out infinite;
+    }
+    @keyframes cueLight {
+      0%,100% { top: 0; }
+      50% { top: 60%; }
+    }
+    @keyframes floatCue {
+      0%,100% { transform: translateY(0); opacity: 0.7; }
+      50% { transform: translateY(10px); opacity: 1; }
+    }
+
+    /* ============================================================
+       SECTION BASE — cinematic scene treatment
+       ============================================================ */
+    section {
+      padding: 100px 0;
+      /* For GSAP: initial state handled by JS */
+    }
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--blue);
+      margin-bottom: 16px;
+    }
+    .section-label::after {
+      content: "";
+      width: 40px; height: 1px;
+      background: rgba(77,168,255,0.35);
+      transition: width 0.6s var(--transition-cinematic);
+    }
+    .section-title {
+      margin: 0 0 16px;
+      font-size: clamp(32px, 4.8vw, 52px);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.13;
+    }
+    .section-desc {
+      max-width: 680px;
+      font-size: 16px;
+      line-height: 1.8;
+      color: var(--muted);
+      margin-bottom: 52px;
+    }
+
+    /* ============================================================
+       PRINCIPLE STRIP
+       ============================================================ */
+    .principle-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 40px;
+      padding: 8px 0 24px;
+    }
+    .principle-item {
+      position: relative;
+      padding-top: 20px;
+    }
+    .principle-item::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0;
+      width: 56px; height: 1px;
+      background: rgba(77,168,255,0.38);
+    }
+    .principle-item strong {
+      display: block;
+      margin-bottom: 10px;
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .principle-item p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.82;
+      color: var(--muted);
+    }
+
+    /* ============================================================
+       METHOD CARDS — with 3D tilt & magnetic hover
+       ============================================================ */
+    .methods-grid,
+    .pipeline {
+      display: grid;
+      gap: 22px;
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .assets-grid {
+      display: grid;
+      gap: 22px;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .card-3d-wrapper {
+      perspective: 900px;
+      transform-style: preserve-3d;
+    }
+    .method-card,
+    .pipeline-card,
+    .asset-card {
+      position: relative;
+      border-radius: var(--radius-xl);
+      background: var(--bg-panel);
+      border: 1px solid var(--line);
+      overflow: hidden;
+      transition: background 0.5s, border-color 0.5s, transform 0.5s var(--transition-cinematic), box-shadow 0.5s;
+      transform-style: preserve-3d;
+    }
+    .method-card { padding: 40px 32px; }
+    .method-card::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: var(--radius-xl);
+      opacity: 0;
+      transition: opacity 0.5s var(--transition-cinematic);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .method-card.card-motion::after {
+      box-shadow: inset 0 0 0 1px rgba(77,168,255,0.55), 0 0 50px rgba(77,168,255,0.1);
+    }
+    .method-card.card-standard::after {
+      box-shadow: inset 0 0 0 1px rgba(60,240,200,0.55), 0 0 50px rgba(60,240,200,0.1);
+    }
+    .method-card.card-waste::after {
+      box-shadow: inset 0 0 0 1px rgba(255,183,77,0.55), 0 0 50px rgba(255,183,77,0.1);
+    }
+
+    /* Glare effect for 3D tilt */
+    .card-glare {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      border-radius: var(--radius-xl);
+      opacity: 0;
+      transition: opacity 0.5s;
+      background: radial-gradient(ellipse at center, rgba(255,255,255,0.06) 0%, transparent 70%);
+    }
+    .method-card:hover .card-glare,
+    .pipeline-card:hover .card-glare,
+    .asset-card:hover .card-glare {
+      opacity: 1;
+    }
+
+    .method-card:hover,
+    .pipeline-card:hover,
+    .asset-card:hover {
+      background: var(--bg-panel-hover);
+      border-color: var(--line-visible);
+    }
+    .method-card:hover::after { opacity: 1; }
+
+    .method-icon {
+      width: 50px; height: 50px;
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      margin-bottom: 22px;
+      position: relative;
+      z-index: 1;
+    }
+    .icon-motion { background: rgba(77,168,255,0.14); color: var(--blue); }
+    .icon-standard { background: rgba(60,240,200,0.14); color: var(--cyan); }
+    .icon-waste { background: rgba(255,183,77,0.14); color: var(--gold); }
+
+    .method-card h3 {
+      margin: 0 0 8px;
+      font-size: 23px;
+      font-weight: 800;
+      position: relative;
+      z-index: 1;
+    }
+    .method-en {
+      display: block;
+      margin-bottom: 18px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .method-card p,
+    .pipeline-card > p,
+    .asset-card p {
+      margin: 0 0 16px;
+      font-size: 14px;
+      line-height: 1.78;
+      color: var(--muted);
+      position: relative;
+      z-index: 1;
+    }
+    .method-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      position: relative;
+      z-index: 1;
+    }
+    .mini-tag {
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      background: rgba(255,255,255,0.02);
+      transition: all 0.3s;
+    }
+    .method-card:hover .mini-tag {
+      border-color: var(--line-visible);
+      background: rgba(255,255,255,0.04);
+    }
+
+    /* ============================================================
+       FLOW SHELL — six questions
+       ============================================================ */
+    .flow-shell {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0;
+      align-items: start;
+      padding: 28px 0;
+    }
+    .flow-connector {
+      position: absolute;
+      top: 56px;
+      left: 8%; right: 8%;
+      height: 2px;
+      background: linear-gradient(90deg, var(--blue), var(--cyan), var(--gold));
+      opacity: 0.30;
+      z-index: 0;
+      border-radius: 1px;
+    }
+    .flow-step {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 0 6px;
+    }
+    .flow-num {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      margin: 0 auto 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 900;
+      background: var(--bg-deep);
+      border: 2px solid var(--line);
+      transition: all 0.5s var(--transition-cinematic);
+    }
+    .flow-step:nth-child(1) .flow-num { border-color: rgba(77,168,255,0.55); box-shadow: 0 0 32px var(--blue-glow); }
+    .flow-step:nth-child(2) .flow-num { border-color: rgba(77,168,255,0.30); }
+    .flow-step:nth-child(3) .flow-num { border-color: rgba(60,240,200,0.30); }
+    .flow-step:nth-child(4) .flow-num { border-color: rgba(60,240,200,0.45); }
+    .flow-step:nth-child(5) .flow-num { border-color: rgba(255,183,77,0.35); }
+    .flow-step:nth-child(6) .flow-num { border-color: rgba(255,183,77,0.55); box-shadow: 0 0 32px var(--gold-glow); }
+    .flow-step:hover .flow-num {
+      transform: scale(1.14);
+      border-color: rgba(255,255,255,0.4) !important;
+      box-shadow: 0 0 40px rgba(255,255,255,0.1) !important;
+    }
+    .flow-step h4 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      font-weight: 800;
+    }
+    .flow-step p {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.62;
+      color: var(--muted);
+    }
+
+    /* ============================================================
+       PIPELINE CARDS
+       ============================================================ */
+    .pipeline-card { padding: 32px 30px; }
+    .pipeline-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      opacity: 0.7;
+    }
+    .pipeline-card.stage-goal::before { background: var(--blue); }
+    .pipeline-card.stage-process::before { background: #3b82f6; }
+    .pipeline-card.stage-acceptance::before { background: var(--cyan); }
+    .pipeline-card.stage-retro::before { background: #14b8a6; }
+    .pipeline-card.stage-ready::before { background: var(--gold); }
+    .stage-badge {
+      display: inline-flex;
+      padding: 5px 15px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      margin-bottom: 15px;
+    }
+    .stage-goal .stage-badge { background: rgba(77,168,255,0.13); color: var(--blue); }
+    .stage-process .stage-badge { background: rgba(59,130,246,0.12); color: #2563eb; }
+    .stage-acceptance .stage-badge { background: rgba(60,240,200,0.13); color: var(--cyan); }
+    .stage-retro .stage-badge { background: rgba(20,184,166,0.12); color: #0f766e; }
+    .stage-ready .stage-badge { background: rgba(255,183,77,0.14); color: var(--gold); }
+    .pipeline-card h3, .asset-card h3 {
+      margin: 0 0 10px;
+      font-size: 21px;
+      font-weight: 800;
+    }
+    .pipeline-card ul {
+      margin: 0; padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 7px;
+    }
+    .pipeline-card li {
+      font-size: 13px;
+      color: var(--muted);
+      padding: 9px 13px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.014);
+      border: 1px solid var(--line);
+      line-height: 1.55;
+      transition: all 0.3s;
+    }
+    .pipeline-card:hover li {
+      border-color: var(--line-visible);
+      background: rgba(255,255,255,0.025);
+    }
+
+    /* ============================================================
+       QUOTE BLOCK — cinematic pin moment
+       ============================================================ */
+    .quote-block {
+      text-align: center;
+      padding: 120px 0;
+      position: relative;
+    }
+    .quote-block blockquote {
+      margin: 0 auto;
+      max-width: 780px;
+      font-size: clamp(24px, 4vw, 36px);
+      font-weight: 700;
+      line-height: 1.55;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      position: relative;
+    }
+    .quote-block blockquote::before {
+      content: "";
+      position: absolute;
+      top: -48px; left: 50%;
+      transform: translateX(-50%);
+      width: 60px; height: 3px;
+      background: linear-gradient(90deg, var(--blue), var(--cyan));
+      border-radius: 2px;
+    }
+    .quote-block cite {
+      display: block;
+      margin-top: 20px;
+      font-size: 14px;
+      color: var(--muted);
+      font-style: normal;
+      font-weight: 600;
+    }
+
+    /* ============================================================
+       ASSET CARDS
+       ============================================================ */
+    .asset-card { padding: 36px 30px; text-align: center; }
+    .asset-icon { font-size: 44px; margin-bottom: 18px; display: block; }
+    .asset-rule {
+      display: inline-flex;
+      padding: 5px 16px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--line-visible);
+      color: var(--gold);
+      background: rgba(255,183,77,0.06);
+    }
+    .asset-card.step-card {
+      text-align: left;
+    }
+    .asset-card.step-card .asset-icon {
+      width: 42px;
+      height: 42px;
+      font-size: 15px;
+      font-weight: 800;
+      border-radius: 50%;
+      margin-bottom: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--line-visible);
+      color: var(--blue);
+      background: rgba(77,168,255,0.08);
+    }
+
+    /* ============================================================
+       DIVIDER
+       ============================================================ */
+    .glow-divider {
+      width: 100%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--line-visible), transparent);
+      margin: 0;
+    }
+
+    /* ============================================================
+       RIPPLE EFFECT
+       ============================================================ */
+    .ripple-container {
+      position: relative;
+      overflow: hidden;
+    }
+    .ripple-effect {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(77,168,255,0.3);
+      transform: scale(0);
+      animation: rippleBurst 0.7s ease-out forwards;
+      pointer-events: none;
+    }
+    @keyframes rippleBurst {
+      to { transform: scale(4); opacity: 0; }
+    }
+
+    /* ============================================================
+       FOOTER
+       ============================================================ */
+    .footer {
+      text-align: center;
+      padding: 48px 0 0;
+      border-top: 1px solid var(--line);
+    }
+    .footer p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* ============================================================
+       REVEAL FALLBACK (when GSAP not loaded)
+       ============================================================ */
+    .reveal {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 0.8s var(--transition-cinematic), transform 0.8s var(--transition-cinematic);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .reveal-scale {
+      opacity: 0;
+      transform: scale(0.96);
+      transition: opacity 0.8s var(--transition-cinematic), transform 0.8s var(--transition-cinematic);
+    }
+    .reveal-scale.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* ============================================================
+       STAGGER CHILDREN
+       ============================================================ */
+    .stagger-children > * {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.6s var(--transition-cinematic), transform 0.6s var(--transition-cinematic);
+    }
+    .stagger-children.visible > *:nth-child(1) { transition-delay: 0s; opacity: 1; transform: translateY(0); }
+    .stagger-children.visible > *:nth-child(2) { transition-delay: 0.1s; opacity: 1; transform: translateY(0); }
+    .stagger-children.visible > *:nth-child(3) { transition-delay: 0.2s; opacity: 1; transform: translateY(0); }
+    .stagger-children.visible > *:nth-child(4) { transition-delay: 0.3s; opacity: 1; transform: translateY(0); }
+    .stagger-children.visible > *:nth-child(5) { transition-delay: 0.4s; opacity: 1; transform: translateY(0); }
+    .stagger-children.visible > *:nth-child(6) { transition-delay: 0.5s; opacity: 1; transform: translateY(0); }
+
+    /* ============================================================
+       REDUCED MOTION
+       ============================================================ */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      html { scroll-behavior: auto; }
+    }
+
+    /* ============================================================
+       RESPONSIVE
+       ============================================================ */
+    @media (max-width: 1024px) {
+      .methods-grid, .pipeline, .assets-grid,
+      .hero-principles, .principle-strip {
+        grid-template-columns: 1fr;
+      }
+      .flow-shell {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 28px 8px;
+      }
+      .flow-connector { display: none; }
+      .hero { padding: 140px 0 70px; min-height: auto; }
+      .hero-stats { gap: 36px; }
+    }
+    @media (max-width: 640px) {
+      .page { padding: 0 0 60px; }
+      .hero h1 { font-size: 32px; }
+      .hero-sub { font-size: 14px; }
+      .hero-stats { gap: 20px; }
+      .hero-stat .num { font-size: 28px; }
+      .flow-shell { grid-template-columns: repeat(2, 1fr); }
+      .nav a { font-size: 10px; padding: 6px 10px; }
+      section { padding: 60px 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Cinematic opening overlay -->
+  <div id="openingOverlay">
+    <div class="sweep-line"></div>
+    <div class="opening-label">INDUSTRIAL ENGINEERING &times; AI</div>
+  </div>
+
+  <!-- Ambient background layers -->
+  <div class="ambient-orb orb-1"></div>
+  <div class="ambient-orb orb-2"></div>
+  <div class="ambient-orb orb-3"></div>
+  <div class="ambient-orb orb-4"></div>
+  <div class="noise-overlay"></div>
+  <div class="vignette"></div>
+
+  <!-- Light sweep beams -->
+  <div class="light-sweep sweep-1"></div>
+  <div class="light-sweep sweep-2"></div>
+  <div class="light-sweep sweep-3"></div>
+  <div class="light-sweep sweep-4"></div>
+
+  <!-- Floating geometric rings -->
+  <div class="geo-ring ring-a"></div>
+  <div class="geo-ring ring-b"></div>
+  <div class="geo-ring ring-c"></div>
+
+  <!-- Geometry grid canvas -->
+  <canvas id="geometryCanvas"></canvas>
+  <div id="webgl"></div>
+
+  <!-- Progress bar -->
+  <div class="progress-bar" id="progressBar"></div>
+
+  <!-- Navigation -->
+  <nav class="nav" id="mainNav">
+    <a href="#positioning">项目定位</a>
+    <a href="#origin">方法来源</a>
+    <a href="#six-questions">六问输入</a>
+    <a href="#pipeline">五层诊断</a>
+    <a href="#current-results">当前成果</a>
+    <a href="#demo">演示路径</a>
+  </nav>
+
+  <!-- Custom cursor -->
+  <div class="custom-cursor" id="cursor"></div>
+
+  <!-- Main content -->
+  <div class="page">
+
+    <!-- ============================================================
+         HERO
+         ============================================================ -->
+    <header class="hero reveal visible" id="hero">
+      <div class="hero-eyebrow">Industrial Engineering × AI</div>
+      <h1>工业工程 x <span class="hl">AI 工作流诊断器</span></h1>
+      <p class="hero-sub">
+        在优化提示词之前，先判断任务目标、流程拆解、人机分工、验收标准和复盘沉淀哪里出了问题。
+      </p>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <div class="num c1" data-count="6">6</div>
+          <div class="lbl">诊断输入</div>
+        </div>
+        <div class="hero-stat">
+          <div class="num c2" data-count="5">5</div>
+          <div class="lbl">问题层级</div>
+        </div>
+        <div class="hero-stat">
+          <div class="num c3" data-count="3">3</div>
+          <div class="lbl">主结果输出</div>
+        </div>
+      </div>
+      <div class="hero-principles stagger-children visible">
+        <div class="hero-principle">
+          <span class="k">01 / 六问输入</span>
+          <p>围绕 task、flow、roles、handoff、waste、standardize 采集任务上下文。</p>
+        </div>
+        <div class="hero-principle">
+          <span class="k">02 / 五层诊断</span>
+          <p>把问题落到目标层、流程层、验收层、复盘层，或判定已可进入执行。</p>
+        </div>
+        <div class="hero-principle">
+          <span class="k">03 / 三项输出</span>
+          <p>最终输出当前问题层级、关键问题描述和下一步建议，不替代主工具页面。</p>
+        </div>
+      </div>
+      <div class="scroll-cue">
+        向下探索
+        <span class="line"></span>
+      </div>
+    </header>
+
+    <!-- ============================================================
+         NARRATIVE
+         ============================================================ -->
+    <section id="positioning" class="reveal">
+      <div class="chapter-header">
+        <div class="chapter-num">01</div>
+        <div class="chapter-label">项目定位</div>
+      </div>
+      <h2 class="section-title">这不是主工具页，<br>而是当前项目展示页</h2>
+      <p class="section-desc">
+        当前项目已经收口为“工业工程 x AI 工作流诊断器”。这个页面负责讲清项目定位、
+        诊断方法和当前版本成果；真正的六问收集与诊断生成，仍然在主工具页
+        <strong>index.html</strong> 中完成。
+      </p>
+      <div class="principle-strip stagger-children">
+        <div class="principle-item">
+          <strong>项目对象</strong>
+          <p>诊断对象不是单条提示词，而是真实任务在目标、流程、人机分工与交接上的失配。</p>
+        </div>
+        <div class="principle-item">
+          <strong>当前链路</strong>
+          <p>主工具页收集六问后 POST 到 <code>/api/diagnose</code>，由 <code>server.js</code> 优先走 AI 诊断，失败时走规则兜底。</p>
+        </div>
+        <div class="principle-item">
+          <strong>页面角色</strong>
+          <p>这里用于项目展示、答辩演示和方法说明，不复制主工具表单逻辑，也不直接发起诊断。</p>
+        </div>
+      </div>
+      <!-- SVG decorative: abstract flow diagram -->
+      <svg class="deco-illustration deco-flow" viewBox="0 0 340 340" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="gf1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#4da8ff"/><stop offset="100%" stop-color="#3cf0c8"/></linearGradient></defs>
+        <circle cx="170" cy="50" r="24" fill="none" stroke="url(#gf1)" stroke-width="1.2"/>
+        <circle cx="170" cy="170" r="24" fill="none" stroke="url(#gf1)" stroke-width="1.2"/>
+        <circle cx="170" cy="290" r="24" fill="none" stroke="url(#gf1)" stroke-width="1.2"/>
+        <line x1="170" y1="74" x2="170" y2="146" stroke="url(#gf1)" stroke-width="1" stroke-dasharray="6,4"/>
+        <line x1="170" y1="194" x2="170" y2="266" stroke="url(#gf1)" stroke-width="1" stroke-dasharray="6,4"/>
+        <circle cx="170" cy="50" r="4" fill="#4da8ff" opacity="0.6"/>
+        <circle cx="170" cy="170" r="4" fill="#3cf0c8" opacity="0.6"/>
+        <circle cx="170" cy="290" r="4" fill="#4da8ff" opacity="0.6"/>
+      </svg>
+    </section>
+
+    <!-- Interlude -->
+    <div class="interlude reveal-scale">
+      <div class="interlude-text">
+        <div class="interlude-divider"></div>
+        当前系统的底层方法仍来自工业工程。<br>只是输出形态已经从方法论讲述，收口为诊断器。
+      </div>
+    </div>
+
+    <!-- ============================================================
+         METHODS
+         ============================================================ -->
+    <section id="origin">
+      <div class="chapter-header reveal">
+        <div class="chapter-num" style="-webkit-text-stroke-color:rgba(60,240,200,0.12);">02</div>
+        <div class="chapter-label">方法来源</div>
+      </div>
+      <h2 class="section-title reveal">三大工业工程方法</h2>
+      <p class="section-desc reveal">
+        当前诊断器的判断框架，仍然来自工业工程的三类经典方法，只是被重新映射到 AI 工作流诊断场景。
+      </p>
+
+      <div class="methods-grid stagger-children">
+        <div class="card-3d-wrapper">
+          <div class="method-card card-motion" data-tilt>
+            <div class="card-glare"></div>
+            <div class="method-icon icon-motion">&#9675;</div>
+            <h3>动作分析</h3>
+            <span class="method-en">Motion Analysis</span>
+            <p>拆 AI 协作步骤和人机动作。关注真实任务从输入到交付之间，人和 AI 分别做了什么、在哪一环发生交接。</p>
+            <div class="method-tags">
+              <span class="mini-tag">步骤拆解</span>
+              <span class="mini-tag">人机动作</span>
+              <span class="mini-tag">协作流转</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-3d-wrapper">
+          <div class="method-card card-standard" data-tilt>
+            <div class="card-glare"></div>
+            <div class="method-icon icon-standard">&#9670;</div>
+            <h3>标准作业</h3>
+            <span class="method-en">Standard Work</span>
+            <p>定义输入、输出、验收和沉淀标准。重点不是多写模板，而是把可执行路径说完整、说清楚、说到能交接。</p>
+            <div class="method-tags">
+              <span class="mini-tag">输入前提</span>
+              <span class="mini-tag">输出形式</span>
+              <span class="mini-tag">验收要求</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-3d-wrapper">
+          <div class="method-card card-waste" data-tilt>
+            <div class="card-glare"></div>
+            <div class="method-icon icon-waste">&#9651;</div>
+            <h3>浪费分析</h3>
+            <span class="method-en">Waste Elimination</span>
+            <p>识别返工、空转、上下文污染和无效轮次。诊断的目标不是“多跑几轮”，而是找出为什么总要多跑几轮。</p>
+            <div class="method-tags">
+              <span class="mini-tag">返工识别</span>
+              <span class="mini-tag">空转控制</span>
+              <span class="mini-tag">上下文污染</span>
+              <span class="mini-tag">无效轮次</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interlude -->
+    <div class="interlude reveal-scale">
+      <div class="interlude-text">
+        <div class="interlude-divider"></div>
+        任何真实任务，都先用六问输入拆开。<br>先有上下文，再做五层诊断。
+      </div>
+    </div>
+
+    <!-- ============================================================
+         SIX QUESTIONS
+         ============================================================ -->
+    <section id="six-questions">
+      <div class="chapter-header reveal">
+        <div class="chapter-num" style="-webkit-text-stroke-color:rgba(60,240,200,0.12);">03</div>
+        <div class="chapter-label">六问输入</div>
+      </div>
+      <h2 class="section-title reveal">六问输入结构</h2>
+      <p class="section-desc reveal">
+        当前系统的输入字段已经固定为六问。前端页面先收集这六项，再进入后端诊断链路。
+      </p>
+
+      <div class="flow-shell stagger-children" id="flowShell">
+        <div class="flow-connector" id="flowConnector"></div>
+        <div class="flow-step">
+          <div class="flow-num">1</div>
+          <h4>任务是什么？ task</h4>
+          <p>定义任务对象、目标范围和交付边界</p>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">2</div>
+          <h4>流程如何拆？ flow</h4>
+          <p>描述从输入到交付的关键步骤</p>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">3</div>
+          <h4>每一步谁做？ roles</h4>
+          <p>说明人和 AI 分别负责哪些动作</p>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">4</div>
+          <h4>交接标准是什么？ handoff</h4>
+          <p>明确输入、输出、验收和责任归属</p>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">5</div>
+          <h4>哪里有浪费？ waste</h4>
+          <p>识别返工、空转和无效轮次</p>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">6</div>
+          <h4>如何标准化？ standardize</h4>
+          <p>确定后续可复用的 SOP 与检查项</p>
+        </div>
+      </div>
+      <!-- SVG: abstract data flow -->
+      <svg class="deco-illustration deco-flow" viewBox="0 0 340 340" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="gf2" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#4da8ff"/><stop offset="50%" stop-color="#3cf0c8"/><stop offset="100%" stop-color="#4da8ff"/></linearGradient></defs>
+        <circle cx="60" cy="170" r="18" fill="none" stroke="url(#gf2)" stroke-width="0.8"/>
+        <circle cx="170" cy="290" r="18" fill="none" stroke="url(#gf2)" stroke-width="0.8"/>
+        <circle cx="280" cy="170" r="18" fill="none" stroke="url(#gf2)" stroke-width="0.8"/>
+        <circle cx="170" cy="50" r="18" fill="none" stroke="url(#gf2)" stroke-width="0.8"/>
+        <line x1="78" y1="170" x2="152" y2="272" stroke="url(#gf2)" stroke-width="0.6" stroke-dasharray="5,5"/>
+        <line x1="188" y1="272" x2="262" y2="170" stroke="url(#gf2)" stroke-width="0.6" stroke-dasharray="5,5"/>
+        <line x1="262" y1="170" x2="188" y2="68" stroke="url(#gf2)" stroke-width="0.6" stroke-dasharray="5,5"/>
+        <line x1="152" y1="68" x2="78" y2="170" stroke="url(#gf2)" stroke-width="0.6" stroke-dasharray="5,5"/>
+        <circle cx="60" cy="170" r="3" fill="#4da8ff" opacity="0.4"/>
+        <circle cx="170" cy="290" r="3" fill="#3cf0c8" opacity="0.4"/>
+        <circle cx="280" cy="170" r="3" fill="#4da8ff" opacity="0.4"/>
+        <circle cx="170" cy="50" r="3" fill="#3cf0c8" opacity="0.4"/>
+      </svg>
+    </section>
+
+    <!-- Interlude -->
+    <div class="interlude reveal-scale">
+      <div class="interlude-text">
+        <div class="interlude-divider"></div>
+        六问不完整，就很难判断问题究竟卡在哪一层。<br>诊断器先补结构，再给建议。
+      </div>
+    </div>
+
+    <!-- ============================================================
+         PIPELINE
+         ============================================================ -->
+    <section id="pipeline">
+      <div class="chapter-header reveal">
+        <div class="chapter-num" style="-webkit-text-stroke-color:rgba(255,183,77,0.12);">04</div>
+        <div class="chapter-label">五层诊断</div>
+      </div>
+      <h2 class="section-title reveal">五层诊断结果</h2>
+      <p class="section-desc reveal">
+        当前正式输出已经统一为五层诊断结果。目标是快速指出问题层级，并给出下一步可执行建议。
+      </p>
+
+      <div class="pipeline stagger-children">
+        <div class="card-3d-wrapper">
+          <div class="pipeline-card stage-goal" data-tilt>
+            <div class="card-glare"></div>
+            <span class="stage-badge">目标层</span>
+            <h3>任务对象与范围未说清</h3>
+            <p>问题发生在最上游。还没进入执行前，任务对象、范围或目标已经模糊。</p>
+            <ul>
+              <li>任务对象没有被明确界定</li>
+              <li>范围过大或目标无法验收</li>
+              <li>关键边界和不做事项缺失</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card-3d-wrapper">
+          <div class="pipeline-card stage-process" data-tilt>
+            <div class="card-glare"></div>
+            <span class="stage-badge">流程层</span>
+            <h3>步骤与人机分工未拆清</h3>
+            <p>任务目标可能存在，但执行流程或 roles 拆分不完整，导致协作路径不稳定。</p>
+            <ul>
+              <li>步骤顺序和依赖关系不清</li>
+              <li>人和 AI 的职责边界不明确</li>
+              <li>关键动作缺少负责人或触发条件</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card-3d-wrapper">
+          <div class="pipeline-card stage-acceptance" data-tilt>
+            <div class="card-glare"></div>
+            <span class="stage-badge">验收层</span>
+            <h3>交接与验收字段不完整</h3>
+            <p>handoff 信息不全，执行者不知道拿什么做、做到什么程度算通过，也不知道不通过时怎么办。</p>
+            <ul>
+              <li>输入前提、输出形式定义不清</li>
+              <li>验收标准、责任人缺失</li>
+              <li>异常处理或退回机制未说明</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card-3d-wrapper">
+          <div class="pipeline-card stage-retro" data-tilt>
+            <div class="card-glare"></div>
+            <span class="stage-badge">复盘层</span>
+            <h3>存在返工消耗但缺少沉淀</h3>
+            <p>任务已经在反复做同类消耗，但 waste 和 standardize 没有支撑复盘闭环。</p>
+            <ul>
+              <li>返工、重复说明、补上下文频繁出现</li>
+              <li>没有把经验抽成 SOP 或检查项</li>
+              <li>同类问题下次仍会重新发生</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card-3d-wrapper">
+          <div class="pipeline-card stage-ready" data-tilt>
+            <div class="card-glare"></div>
+            <span class="stage-badge">可进入执行</span>
+            <h3>六问达到最低可执行完整度</h3>
+            <p>当任务目标、流程、roles、handoff、waste、standardize 都达到最低完整度，就可以进入执行。</p>
+            <ul>
+              <li>任务范围与输出对象明确</li>
+              <li>关键步骤与责任分工已成形</li>
+              <li>验收与复盘入口已经具备</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <!-- SVG: abstract gear/layer diagram -->
+      <svg class="deco-illustration deco-gear" viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="gg1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#ffb74d"/><stop offset="100%" stop-color="#3cf0c8"/></linearGradient></defs>
+        <circle cx="130" cy="130" r="90" fill="none" stroke="url(#gg1)" stroke-width="1"/>
+        <circle cx="130" cy="130" r="60" fill="none" stroke="url(#gg1)" stroke-width="0.8" stroke-dasharray="10,6"/>
+        <circle cx="130" cy="130" r="30" fill="none" stroke="url(#gg1)" stroke-width="1.2"/>
+        <circle cx="130" cy="130" r="5" fill="#ffb74d" opacity="0.5"/>
+        <line x1="40" y1="130" x2="100" y2="130" stroke="url(#gg1)" stroke-width="0.6"/>
+        <line x1="160" y1="130" x2="220" y2="130" stroke="url(#gg1)" stroke-width="0.6"/>
+        <line x1="130" y1="40" x2="130" y2="100" stroke="url(#gg1)" stroke-width="0.6"/>
+        <line x1="130" y1="160" x2="130" y2="220" stroke="url(#gg1)" stroke-width="0.6"/>
+      </svg>
+    </section>
+
+    <!-- Interlude — dramatic pause -->
+    <div class="interlude reveal-scale" id="bigQuote" style="min-height:60vh;">
+      <div class="interlude-text">
+        <div class="interlude-divider"></div>
+        前端收集六问，后端生成诊断。<br>AI 能用时走 AI，AI 不可用时走规则。<br>项目重点不是“替你执行”，而是先判断哪里出了问题。
+        <br><span style="font-size:14px;font-weight:500;color:var(--muted);margin-top:18px;display:block;">—— 当前系统主线：诊断优先</span>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         CURRENT RESULTS
+         ============================================================ -->
+    <section id="current-results">
+      <div class="chapter-header reveal">
+        <div class="chapter-num" style="-webkit-text-stroke-color:rgba(255,183,77,0.12);">05</div>
+        <div class="chapter-label">当前成果</div>
+      </div>
+      <h2 class="section-title reveal">当前 V2 成果</h2>
+      <p class="section-desc reveal">
+        当前项目已经完成一轮展示页之外的核心升级，重点集中在工作台形态、roles 诊断、handoff 诊断和主路径稳定性。
+      </p>
+
+      <div class="assets-grid stagger-children">
+        <div class="card-3d-wrapper">
+          <div class="asset-card" data-tilt>
+            <div class="card-glare"></div>
+            <span class="asset-icon" style="color:var(--blue);">01</span>
+            <h3>UI 工作台重构</h3>
+            <p>页面从早期方法论展示收口为诊断工作台，主工具体验已经围绕六问输入和诊断结果展开。</p>
+            <span class="asset-rule">V2 UI 工作台</span>
+          </div>
+        </div>
+
+        <div class="card-3d-wrapper">
+          <div class="asset-card" data-tilt>
+            <div class="card-glare"></div>
+            <span class="asset-icon" style="color:var(--cyan);">02</span>
+            <h3>roles 人机分工增强</h3>
+            <p>新增对 AI 错误承担判断、筛选、最终决策等职责的识别能力，强化人机分工诊断。</p>
+            <span class="asset-rule">V2-P1 roles 增强</span>
+          </div>
+        </div>
+
+        <div class="card-3d-wrapper">
+          <div class="asset-card" data-tilt>
+            <div class="card-glare"></div>
+            <span class="asset-icon" style="color:var(--gold);">03</span>
+            <h3>handoff 验收字段增强</h3>
+            <p>把输入前提、输出形式、验收标准、责任人和不通过处理拆得更细，补足交接与验收诊断。</p>
+            <span class="asset-rule">V2-P2 handoff 增强</span>
+          </div>
+        </div>
+
+        <div class="card-3d-wrapper">
+          <div class="asset-card" data-tilt>
+            <div class="card-glare"></div>
+            <span class="asset-icon" style="color:var(--rose);">04</span>
+            <h3>AI 主路径 + 规则兜底</h3>
+            <p>后端优先走 AI 诊断，AI 不可用时由规则逻辑保底，确保主链路可用且回归路径稳定。</p>
+            <span class="asset-rule">AI 优先，规则保底</span>
+          </div>
+        </div>
+      </div>
+
+      <p style="text-align:center; margin-top:44px; font-size:14px; color:var(--muted);" class="reveal-scale">
+        当前阶段还已完成 roles / handoff 优先级修正，并通过 N6 / N7 / N8 主路径回归。
+      </p>
+      <!-- SVG: abstract node network -->
+      <svg class="deco-illustration deco-nodes" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="gn1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#4da8ff"/><stop offset="100%" stop-color="#ffb74d"/></linearGradient></defs>
+        <circle cx="60" cy="80" r="5" fill="#4da8ff" opacity="0.5"/>
+        <circle cx="200" cy="60" r="4" fill="#3cf0c8" opacity="0.5"/>
+        <circle cx="240" cy="180" r="5" fill="#ffb74d" opacity="0.5"/>
+        <circle cx="100" cy="220" r="4" fill="#4da8ff" opacity="0.5"/>
+        <circle cx="30" cy="200" r="3" fill="#3cf0c8" opacity="0.4"/>
+        <circle cx="150" cy="140" r="6" fill="#ffb74d" opacity="0.5"/>
+        <line x1="60" y1="80" x2="200" y2="60" stroke="url(#gn1)" stroke-width="0.5" opacity="0.4"/>
+        <line x1="200" y1="60" x2="240" y2="180" stroke="url(#gn1)" stroke-width="0.5" opacity="0.4"/>
+        <line x1="60" y1="80" x2="100" y2="220" stroke="url(#gn1)" stroke-width="0.5" opacity="0.4"/>
+        <line x1="240" y1="180" x2="150" y2="140" stroke="url(#gn1)" stroke-width="0.5" opacity="0.4"/>
+        <line x1="100" y1="220" x2="30" y2="200" stroke="url(#gn1)" stroke-width="0.5" opacity="0.4"/>
+        <line x1="150" y1="140" x2="60" y2="80" stroke="url(#gn1)" stroke-width="0.5" opacity="0.4"/>
+      </svg>
+    </section>
+
+    <div class="interlude reveal" style="min-height:40vh;">
+      <div class="interlude-text">
+        <div class="interlude-divider"></div>
+        展示页负责讲清项目和方法。<br>
+        现场演示时，再切回主工具页完成真实诊断。
+      </div>
+    </div>
+
+    <!-- ============================================================
+         DEMO PATH
+         ============================================================ -->
+    <section id="demo">
+      <div class="chapter-header reveal">
+        <div class="chapter-num" style="-webkit-text-stroke-color:rgba(77,168,255,0.12);">06</div>
+        <div class="chapter-label">演示路径</div>
+      </div>
+      <h2 class="section-title reveal">现场演示路径</h2>
+      <p class="section-desc reveal">
+        展示时不要在这个页面里做工具交互。按下面的顺序切到主工具页演示即可。
+      </p>
+
+      <div class="assets-grid stagger-children">
+        <div class="card-3d-wrapper">
+          <div class="asset-card step-card" data-tilt>
+            <div class="card-glare"></div>
+            <span class="asset-icon">01</span>
+            <h3>打开 index.html 主工具</h3>
+            <p>进入当前正式工作台，而不是留在展示页里操作。</p>
+            <span class="asset-rule">进入主工具</span>
+          </div>
+        </div>
+
+        <div class="card-3d-wrapper">
+          <div class="asset-card step-card" data-tilt>
+            <div class="card-glare"></div>
+            <span class="asset-icon">02</span>
+            <h3>输入一句真实任务</h3>
+            <p>用真实业务任务做示例，不用抽象口号或假设型提示词。</p>
+            <span class="asset-rule">真实任务输入</span>
+          </div>
+        </div>
+
+        <div class="card-3d-wrapper">
+          <div class="asset-card step-card" data-tilt>
+            <div class="card-glare"></div>
+            <span class="asset-icon">03</span>
+            <h3>生成六问初稿</h3>
+            <p>让系统先把 task、flow、roles、handoff、waste、standardize 摆出来。</p>
+            <span class="asset-rule">六问初稿</span>
+          </div>
+        </div>
+
+        <div class="card-3d-wrapper">
+          <div class="asset-card step-card" data-tilt>
+            <div class="card-glare"></div>
+            <span class="asset-icon">04</span>
+            <h3>补全六问</h3>
+            <p>把缺失边界、责任分工和验收条件补到最低可诊断完整度。</p>
+            <span class="asset-rule">补全上下文</span>
+          </div>
+        </div>
+
+        <div class="card-3d-wrapper">
+          <div class="asset-card step-card" data-tilt>
+            <div class="card-glare"></div>
+            <span class="asset-icon">05</span>
+            <h3>生成诊断</h3>
+            <p>触发当前链路，优先走 AI 诊断，必要时由规则兜底。</p>
+            <span class="asset-rule">执行诊断</span>
+          </div>
+        </div>
+
+        <div class="card-3d-wrapper">
+          <div class="asset-card step-card" data-tilt>
+            <div class="card-glare"></div>
+            <span class="asset-icon">06</span>
+            <h3>查看三项主结果</h3>
+            <p>重点展示当前问题层级、关键问题描述和下一步建议。</p>
+            <span class="asset-rule">查看结果</span>
+          </div>
+        </div>
+
+        <div class="card-3d-wrapper">
+          <div class="asset-card step-card" data-tilt>
+            <div class="card-glare"></div>
+            <span class="asset-icon">07</span>
+            <h3>复制诊断报告</h3>
+            <p>将诊断报告带回讨论、评审或后续执行，而不是停留在单次对话里。</p>
+            <span class="asset-rule">导出报告</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="interlude reveal" style="min-height:40vh;">
+      <div class="interlude-text">
+        <div class="interlude-divider"></div>
+        工业工程 x AI 工作流诊断器<br>
+        <span style="font-size:13px;font-weight:500;color:var(--muted);margin-top:16px;display:block;">项目展示页用于说明方法与进展，主工具页用于完成诊断</span>
+      </div>
+    </div>
+
+    <footer class="footer reveal">
+      <p>工业工程 x AI 工作流诊断器 · 项目展示页 · 当前主线：V2 UI + roles/handoff 诊断增强</p>
+    </footer>
+  </div>
+
+  <!-- Three.js Import Map -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <!-- GSAP + ScrollTrigger -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js">
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js">
+  </script>
+
+  <script type="module">
+  import * as THREE from 'three';
+
+  (function () {
+    /* =============================================================
+       GEOMETRIC GRID CANVAS — animated circuit/grid background
+       ============================================================= */
+    const geoCvs = document.getElementById("geometryCanvas");
+    const geoCtx = geoCvs.getContext("2d");
+    let geoW, geoH;
+    const GRID = 78; // grid spacing
+    let geoTime = 0;
+
+    function geoResize() {
+      geoW = geoCvs.width = window.innerWidth;
+      geoH = geoCvs.height = window.innerHeight;
+    }
+
+    // Precompute a set of "active" nodes that form circuit paths
+    let circuitNodes = [];
+
+    function buildCircuit() {
+      circuitNodes = [];
+      const cols = Math.ceil(geoW / GRID);
+      const rows = Math.ceil(geoH / GRID);
+
+      // Create several horizontal "bus" lines
+      const busRows = [];
+      for (let i = 0; i < 5; i++) {
+        busRows.push(Math.floor(Math.random() * rows));
+      }
+      // Create several vertical "bus" lines
+      const busCols = [];
+      for (let i = 0; i < 6; i++) {
+        busCols.push(Math.floor(Math.random() * cols));
+      }
+
+      // Mark nodes that are on these buses
+      const nodeSet = new Set();
+      busRows.forEach(row => {
+        busCols.forEach(col => {
+          for (let c = 0; c < cols; c++) {
+            if (Math.abs(c - col) < 4 || Math.random() < 0.25) {
+              nodeSet.add(`${row},${c}`);
+            }
+          }
+        });
+      });
+      busCols.forEach(col => {
+        busRows.forEach(row => {
+          for (let r = 0; r < rows; r++) {
+            if (Math.abs(r - row) < 3 || Math.random() < 0.2) {
+              nodeSet.add(`${r},${col}`);
+            }
+          }
+        });
+      });
+
+      // Convert to array of {row, col} with brightness factor
+      circuitNodes = [];
+      nodeSet.forEach(key => {
+        const [r, c] = key.split(",").map(Number);
+        circuitNodes.push({
+          row: r,
+          col: c,
+          bright: 0.3 + Math.random() * 0.7,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.01 + Math.random() * 0.03,
+        });
+      });
+    }
+
+    function drawGeometry() {
+      geoCtx.clearRect(0, 0, geoW, geoH);
+      geoTime++;
+
+      const cols = Math.ceil(geoW / GRID);
+      const rows = Math.ceil(geoH / GRID);
+      const waveFreq = 0.008;
+      const timeSlow = geoTime * 0.008;
+
+      // Draw subtle full grid (very faint)
+      geoCtx.strokeStyle = "rgba(100,150,210,0.025)";
+      geoCtx.lineWidth = 0.5;
+      for (let r = 0; r <= rows; r++) {
+        const y = r * GRID;
+        geoCtx.beginPath();
+        geoCtx.moveTo(0, y);
+        geoCtx.lineTo(geoW, y);
+        geoCtx.stroke();
+      }
+      for (let c = 0; c <= cols; c++) {
+        const x = c * GRID;
+        geoCtx.beginPath();
+        geoCtx.moveTo(x, 0);
+        geoCtx.lineTo(x, geoH);
+        geoCtx.stroke();
+      }
+
+      // Draw circuit path connections
+      circuitNodes.forEach(node => {
+        const { row, col, bright, phase, speed } = node;
+        const cx = col * GRID;
+        const cy = row * GRID;
+        const pulse = 0.5 + 0.5 * Math.sin(geoTime * speed + phase);
+
+        // Connect to right neighbor if in circuit
+        const rightKey = `${row},${col + 1}`;
+        const hasRight = circuitNodes.some(n => n.row === row && n.col === col + 1);
+        if (hasRight && col < cols - 1) {
+          const alpha = 0.03 + pulse * 0.04 * bright;
+          geoCtx.strokeStyle = `rgba(77,168,255,${alpha})`;
+          geoCtx.lineWidth = 0.6 + pulse * 0.3;
+          geoCtx.beginPath();
+          geoCtx.moveTo(cx, cy);
+          geoCtx.lineTo(cx + GRID, cy);
+          geoCtx.stroke();
+        }
+
+        // Connect to bottom neighbor if in circuit
+        const downKey = `${row + 1},${col}`;
+        const hasDown = circuitNodes.some(n => n.row === row + 1 && n.col === col);
+        if (hasDown && row < rows - 1) {
+          const alpha = 0.03 + pulse * 0.04 * bright;
+          geoCtx.strokeStyle = `rgba(60,240,200,${alpha})`;
+          geoCtx.lineWidth = 0.6 + pulse * 0.3;
+          geoCtx.beginPath();
+          geoCtx.moveTo(cx, cy);
+          geoCtx.lineTo(cx, cy + GRID);
+          geoCtx.stroke();
+        }
+
+        // Draw node dot
+        const nodeAlpha = 0.08 + pulse * 0.16 * bright;
+        const nodeSize = 1.2 + pulse * 1.8 * bright;
+        geoCtx.beginPath();
+        geoCtx.arc(cx, cy, nodeSize, 0, Math.PI * 2);
+
+        // Color based on position in wave
+        const wave = Math.sin(cx * waveFreq + timeSlow) * Math.cos(cy * waveFreq * 0.7 + timeSlow * 1.3);
+        if (wave > 0.3) {
+          geoCtx.fillStyle = `rgba(77,168,255,${nodeAlpha})`;
+        } else if (wave < -0.3) {
+          geoCtx.fillStyle = `rgba(60,240,200,${nodeAlpha})`;
+        } else {
+          geoCtx.fillStyle = `rgba(180,210,245,${nodeAlpha * 0.6})`;
+        }
+        geoCtx.fill();
+
+        // Occasional bright highlight
+        if (pulse > 0.85 && bright > 0.6) {
+          geoCtx.beginPath();
+          geoCtx.arc(cx, cy, nodeSize + 2, 0, Math.PI * 2);
+          geoCtx.fillStyle = `rgba(130,210,255,${nodeAlpha * 1.4})`;
+          geoCtx.fill();
+        }
+      });
+
+      // Draw flowing data streams (horizontal lines that move)
+      const streamCount = 4;
+      for (let s = 0; s < streamCount; s++) {
+        const baseY = ((geoH * 0.18) + s * (geoH * 0.16) + geoTime * 0.3) % (geoH * 0.7) + geoH * 0.08;
+        const alpha = 0.02 + 0.03 * Math.sin(geoTime * 0.02 + s);
+        const grad = geoCtx.createLinearGradient(0, baseY - 30, 0, baseY + 30);
+        grad.addColorStop(0, "rgba(77,168,255,0)");
+        grad.addColorStop(0.45, `rgba(77,168,255,${alpha})`);
+        grad.addColorStop(0.5, `rgba(130,210,255,${alpha * 1.5})`);
+        grad.addColorStop(0.55, `rgba(77,168,255,${alpha})`);
+        grad.addColorStop(1, "rgba(77,168,255,0)");
+        geoCtx.fillStyle = grad;
+        geoCtx.fillRect(0, baseY - 30, geoW, 60);
+      }
+
+      requestAnimationFrame(drawGeometry);
+    }
+
+    geoResize();
+    buildCircuit();
+    drawGeometry();
+
+    /* =============================================================
+       THREE.JS WEBGL PARTICLE SYSTEM — GPU-accelerated + bloom
+       ============================================================= */
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    let mouse3 = { x: -9999, y: -9999 };
+    let targetMouse3 = { x: -9999, y: -9999 };
+    let scrollNorm = 0;
+
+    // ---- Scene setup ----
+    const webglContainer = document.getElementById("webgl");
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(W, H);
+    renderer.setClearColor(0x000000, 0);
+    webglContainer.appendChild(renderer.domElement);
+    renderer.domElement.style.position = "fixed";
+    renderer.domElement.style.inset = "0";
+    renderer.domElement.style.zIndex = "0";
+    renderer.domElement.style.pointerEvents = "none";
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, W / H, 0.1, 1000);
+    camera.position.z = 600;
+
+    // ---- Glow sprite texture (Canvas 2D → Three.js texture) ----
+    function createGlowTexture(colorHex, size) {
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const cx = c.getContext("2d");
+      const gradient = cx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      gradient.addColorStop(0, colorHex);
+      gradient.addColorStop(0.15, colorHex);
+      gradient.addColorStop(0.4, "rgba(0,0,0,0.02)");
+      gradient.addColorStop(1, "rgba(0,0,0,0)");
+      cx.fillStyle = gradient;
+      cx.fillRect(0, 0, size, size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    const texBlue = createGlowTexture("rgba(37,99,235,0.55)", 128);
+    const texCyan = createGlowTexture("rgba(13,148,136,0.50)", 128);
+    const texGold = createGlowTexture("rgba(217,119,6,0.45)", 128);
+
+    // ---- Particle system: 3 layers with BufferGeometry ----
+    const PARTICLE_COUNT = { slow: 120, mid: 160, fast: 100 };
+    const totalParticles = Object.values(PARTICLE_COUNT).reduce((a, b) => a + b, 0); // 380
+
+    // Each particle: x, y, z, vx, vy, baseSize, phase, speed, layerId
+    const particleData = new Float32Array(totalParticles * 9);
+
+    function initParticleData(i, layerId, layerName) {
+      const off = i * 9;
+      particleData[off] = (Math.random() - 0.5) * W * 2;     // x
+      particleData[off + 1] = (Math.random() - 0.5) * H * 2; // y
+      particleData[off + 2] = (Math.random() - 0.5) * 400;   // z
+
+      const cfg = {
+        slow: { speedY: [0.08, 0.22], speedX: [-0.06, 0.06], size: [1.6, 4.0] },
+        mid:  { speedY: [0.14, 0.34], speedX: [-0.12, 0.12], size: [2.2, 5.5] },
+        fast: { speedY: [0.22, 0.48], speedX: [-0.18, 0.18], size: [2.8, 7.0] },
+      }[layerName];
+
+      particleData[off + 3] = cfg.speedY[0] + Math.random() * (cfg.speedY[1] - cfg.speedY[0]);   // vy
+      particleData[off + 4] = cfg.speedX[0] + Math.random() * (cfg.speedX[1] - cfg.speedX[0]);   // vx
+      particleData[off + 5] = cfg.size[0] + Math.random() * (cfg.size[1] - cfg.size[0]);         // baseSize
+      particleData[off + 6] = Math.random() * Math.PI * 2;  // phase
+      particleData[off + 7] = 0.005 + Math.random() * 0.025; // speed
+      particleData[off + 8] = layerId; // layer: 0=slow blue, 1=mid cyan, 2=fast gold
+    }
+
+    let pIdx = 0;
+    const layerConfigs = [
+      { name: "slow", tex: texBlue },
+      { name: "mid", tex: texCyan },
+      { name: "fast", tex: texGold },
+    ];
+
+    layerConfigs.forEach((cfg, layerId) => {
+      for (let i = 0; i < PARTICLE_COUNT[cfg.name]; i++) {
+        initParticleData(pIdx, layerId, cfg.name);
+        pIdx++;
+      }
+    });
+
+    // Create combined geometry for ALL particles
+    const geometry = new THREE.BufferGeometry();
+    const positions = new Float32Array(totalParticles * 3);
+    const sizes = new Float32Array(totalParticles);
+
+    // Fill initial positions/sizes from particleData
+    for (let i = 0; i < totalParticles; i++) {
+      const off = i * 9;
+      positions[i * 3] = particleData[off];
+      positions[i * 3 + 1] = particleData[off + 1];
+      positions[i * 3 + 2] = particleData[off + 2];
+      sizes[i] = particleData[off + 5];
+    }
+
+    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute("size", new THREE.BufferAttribute(sizes, 1));
+
+    // Custom shader material for soft glowing particles
+    const particleMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        uTexture: { value: texBlue },
+        uTime: { value: 0 },
+      },
+      vertexShader: /* glsl */ `
+        attribute float size;
+        varying float vSize;
+        uniform float uTime;
+        void main() {
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = size * (280.0 / -mvPosition.z);
+          gl_Position = projectionMatrix * mvPosition;
+          vSize = size;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying float vSize;
+        uniform sampler2D uTexture;
+        void main() {
+          vec4 texColor = texture2D(uTexture, gl_PointCoord);
+          float alpha = texColor.a;
+          gl_FragColor = vec4(texColor.rgb, alpha * 0.75);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    // Create 3 separate point clouds for 3 textures (bloom color separation)
+    const pointClouds = [];
+    let globalIdx = 0;
+    layerConfigs.forEach((cfg, layerId) => {
+      const count = PARTICLE_COUNT[cfg.name];
+      const layerGeo = new THREE.BufferGeometry();
+      const layerPositions = new Float32Array(count * 3);
+      const layerSizes = new Float32Array(count);
+
+      for (let i = 0; i < count; i++) {
+        const off = globalIdx * 9;
+        layerPositions[i * 3] = particleData[off];
+        layerPositions[i * 3 + 1] = particleData[off + 1];
+        layerPositions[i * 3 + 2] = particleData[off + 2];
+        layerSizes[i] = particleData[off + 5];
+        globalIdx++;
+      }
+
+      layerGeo.setAttribute("position", new THREE.BufferAttribute(layerPositions, 3));
+      layerGeo.setAttribute("size", new THREE.BufferAttribute(layerSizes, 1));
+
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTexture: { value: cfg.tex },
+          uOpacity: { value: 1.0 },
+          uColorShift: { value: new THREE.Color(1, 1, 1) },
+        },
+        vertexShader: /* glsl */ `
+          attribute float size;
+          varying float vSize;
+          void main() {
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            gl_PointSize = size * (280.0 / -mvPosition.z);
+            gl_Position = projectionMatrix * mvPosition;
+            vSize = size;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          varying float vSize;
+          uniform sampler2D uTexture;
+          uniform float uOpacity;
+          uniform vec3 uColorShift;
+          void main() {
+            vec4 texColor = texture2D(uTexture, gl_PointCoord);
+            float alpha = texColor.a * 0.7 * uOpacity;
+            gl_FragColor = vec4(texColor.rgb * uColorShift, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+
+      const points = new THREE.Points(layerGeo, mat);
+      scene.add(points);
+      pointClouds.push({ points, layerId, count, startIdx: globalIdx - count });
+    });
+
+    // ---- Update & Render loop ----
+    let threeTime = 0;
+    function threeLoop(timestamp) {
+      requestAnimationFrame(threeLoop);
+      threeTime++;
+
+      // Smooth mouse follow
+      mouse3.x += (targetMouse3.x - mouse3.x) * 0.06;
+      mouse3.y += (targetMouse3.y - mouse3.y) * 0.06;
+
+      const mx = mouse3.x;
+      const my = mouse3.y;
+
+      // Update all particles via particleData
+      for (let i = 0; i < totalParticles; i++) {
+        const off = i * 9;
+        const vy = particleData[off + 3];
+        const vx = particleData[off + 4];
+        const baseSize = particleData[off + 5];
+        const phase = particleData[off + 6];
+        const speed = particleData[off + 7];
+
+        // Move
+        particleData[off + 1] += vy; // y
+        particleData[off] += vx + Math.sin(threeTime * speed + phase) * 0.25; // x + wobble
+
+        // Mouse attraction
+        const dx = mx - particleData[off];
+        const dy = my - particleData[off + 1];
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 220 && dist > 1) {
+          const force = (1 - dist / 220) * 0.28;
+          particleData[off] += (dx / dist) * force;
+          particleData[off + 1] += (dy / dist) * force;
+        }
+
+        // Wrap around edges
+        if (particleData[off + 1] > H / 2 + 20) { particleData[off + 1] = -H / 2 - 10; particleData[off] = (Math.random() - 0.5) * W * 2; }
+        if (particleData[off + 1] < -H / 2 - 20) { particleData[off + 1] = H / 2 + 10; }
+        if (particleData[off] > W / 2 + 20) particleData[off] = -W / 2 - 10;
+        if (particleData[off] < -W / 2 - 20) particleData[off] = W / 2 + 10;
+      }
+
+      // Update point cloud geometry positions and sizes
+      pointClouds.forEach(cloud => {
+        const posAttr = cloud.points.geometry.attributes.position;
+        const sizeAttr = cloud.points.geometry.attributes.size;
+        const arr = posAttr.array;
+        const sArr = sizeAttr.array;
+
+        for (let i = 0; i < cloud.count; i++) {
+          const dataIdx = cloud.startIdx + i;
+          const off = dataIdx * 9;
+          arr[i * 3] = particleData[off];
+          arr[i * 3 + 1] = particleData[off + 1];
+          arr[i * 3 + 2] = particleData[off + 2];
+
+          const pulse = 0.7 + 0.3 * Math.sin(threeTime * particleData[off + 7] + particleData[off + 6]);
+          sArr[i] = particleData[off + 5] * pulse * (0.8 + 0.2 * scrollNorm);
+        }
+
+        posAttr.needsUpdate = true;
+        sizeAttr.needsUpdate = true;
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    function webglResize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      renderer.setSize(W, H);
+      camera.aspect = W / H;
+      camera.updateProjectionMatrix();
+    }
+
+    requestAnimationFrame(threeLoop);
+
+    /* =============================================================
+       SECTION-BASED PARTICLE COLOR SHIFT
+       ============================================================= */
+    // Map each section's Y range, and which color layer it emphasizes
+    function getSectionWeights() {
+      const secs = document.querySelectorAll("section[id]");
+      const weights = [];
+      secs.forEach(sec => {
+        const top = sec.offsetTop;
+        const bot = top + sec.offsetHeight;
+        weights.push({ top, bot, id: sec.id });
+      });
+      return weights;
+    }
+    let sectionWeights = getSectionWeights();
+
+    // Section → emphasis: [slow(blue), mid(cyan), fast(gold)]
+    const sectionEmphasis = {
+      narrative:     [0.6, 0.3, 0.2],
+      methods:       [1.0, 0.8, 0.7],
+      "six-questions":[0.4, 1.0, 0.5],
+      pipeline:      [0.5, 0.6, 1.0],
+      assets:        [0.3, 0.4, 1.0],
+    };
+
+    function getCurrentEmphasis() {
+      const sy = window.scrollY + window.innerHeight * 0.35;
+      let current = null;
+      sectionWeights.forEach(sw => {
+        if (sy >= sw.top && sy < sw.bot) current = sw.id;
+      });
+      // Smooth falloff: blend between sections
+      return sectionEmphasis[current] || [0.7, 0.5, 0.4];
+    }
+
+    window.addEventListener("scroll", () => {
+      const scrollY = window.scrollY;
+      const docH = document.documentElement.scrollHeight - window.innerHeight;
+      scrollNorm = docH > 0 ? scrollY / docH : 0;
+
+      // Smooth particle layer opacity by section
+      const emp = getCurrentEmphasis();
+      pointClouds.forEach((cloud, idx) => {
+        const target = emp[idx] || 0.6;
+        const current = cloud.points.material.uniforms.uOpacity.value;
+        cloud.points.material.uniforms.uOpacity.value += (target - current) * 0.04;
+      });
+    }, { passive: true });
+
+    /* =============================================================
+       GSAP + SCROLLTRIGGER — native scroll
+       ============================================================= */
+    if (typeof gsap !== "undefined" && typeof ScrollTrigger !== "undefined") {
+      gsap.registerPlugin(ScrollTrigger);
+
+      // ===== CINEMATIC OPENING SEQUENCE =====
+      const overlay = document.getElementById("openingOverlay");
+      const sweepLine = overlay.querySelector(".sweep-line");
+      const openLabel = overlay.querySelector(".opening-label");
+      const heroEyebrow = document.querySelector(".hero-eyebrow");
+      const heroChars = document.querySelectorAll(".hero h1 .char");
+      const heroSub = document.querySelector(".hero-sub");
+      const heroStats = document.querySelector(".hero-stats");
+      const heroPrinciples = document.querySelector(".hero-principles");
+
+      // Hide hero content initially
+      gsap.set([heroEyebrow, heroSub, heroStats, heroPrinciples], { opacity: 0, y: 20 });
+      gsap.set(heroChars, { opacity: 0, filter: "blur(6px)" });
+
+      const openTL = gsap.timeline({ delay: 0.3 });
+
+      // Phase 1: Sweep line flashes across
+      openTL.to(sweepLine, { opacity: 1, scaleX: 1, duration: 0.7, ease: "power3.inOut" });
+      openTL.to(sweepLine, { opacity: 0, duration: 0.4 }, "+=0.15");
+
+      // Phase 2: "IE × AI" label pulses in
+      openTL.to(openLabel, { opacity: 1, duration: 0.5, ease: "power2.out" });
+
+      // Phase 3: Overlay fades, hero reveals
+      openTL.to(overlay, { opacity: 0, duration: 0.6, ease: "power3.inOut" }, "+=0.1");
+      openTL.to(heroEyebrow, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, "-=0.2");
+
+      // Phase 4: Title characters reveal one by one
+      openTL.to(heroChars, {
+        opacity: 1, filter: "blur(0px)",
+        duration: 0.6, stagger: 0.04,
+        ease: "power3.out",
+      }, "-=0.1");
+
+      // Phase 5: Subtitle and stats fade in
+      openTL.to(heroSub, { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" }, "+=0.15");
+      openTL.to(heroStats, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, "-=0.1");
+      openTL.to(heroPrinciples, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, "-=0.1");
+
+      // Phase 6: Remove overlay from DOM
+      openTL.eventCallback("onComplete", () => {
+        overlay.style.display = "none";
+        // Fire ScrollTrigger refresh since overlay removal may shift layout
+        ScrollTrigger.refresh();
+      });
+
+      // ---- Section reveals with cinematic scale+fade ----
+      document.querySelectorAll("section").forEach((sec) => {
+        const rect = sec.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.8) {
+          gsap.set(sec, { opacity: 1, y: 0, scale: 1 });
+          return;
+        }
+        gsap.fromTo(sec, {
+          opacity: 0, y: 50, scale: 0.97,
+        }, {
+          opacity: 1, y: 0, scale: 1,
+          duration: 1.1, ease: "power3.out",
+          scrollTrigger: { trigger: sec, start: "top 82%", toggleActions: "play none none none" }
+        });
+      });
+
+      // ---- Stagger children ----
+      document.querySelectorAll(".stagger-children").forEach((container) => {
+        if (container.classList.contains("visible")) return;
+        const children = container.children;
+        ScrollTrigger.create({
+          trigger: container, start: "top 78%",
+          onEnter: () => {
+            gsap.fromTo(children, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.10, ease: "power3.out" });
+          },
+          once: true,
+        });
+      });
+
+      // ---- Individual reveals ----
+      document.querySelectorAll(".reveal:not(section)").forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.8) {
+          gsap.set(el, { opacity: 1, y: 0 });
+          el.classList.add("visible");
+          return;
+        }
+        ScrollTrigger.create({
+          trigger: el, start: "top 84%",
+          onEnter: () => {
+            gsap.to(el, { opacity: 1, y: 0, duration: 0.75, ease: "power3.out" });
+            el.classList.add("visible");
+          },
+          once: true,
+        });
+      });
+
+      // ---- Scale reveals ----
+      document.querySelectorAll(".reveal-scale").forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.8) {
+          gsap.set(el, { opacity: 1, scale: 1 });
+          el.classList.add("visible");
+          return;
+        }
+        ScrollTrigger.create({
+          trigger: el, start: "top 84%",
+          onEnter: () => {
+            gsap.to(el, { opacity: 1, scale: 1, duration: 0.8, ease: "power3.out" });
+            el.classList.add("visible");
+          },
+          once: true,
+        });
+      });
+
+      // ---- Quote block ----
+      const quoteEl = document.getElementById("bigQuote");
+      if (quoteEl) {
+        ScrollTrigger.create({
+          trigger: quoteEl, start: "top 50%",
+          onEnter: () => { gsap.fromTo(quoteEl, { scale: 0.94, opacity: 0.3 }, { scale: 1, opacity: 1, duration: 1.2, ease: "power4.out" }); },
+          once: true,
+        });
+      }
+
+      // ---- Flow connector draw — scroll-scrubbed ----
+      const flowShell = document.getElementById("flowShell");
+      const flowConnector = document.getElementById("flowConnector");
+      if (flowShell && flowConnector) {
+        // Connector line draws as user scrolls through the section
+        gsap.fromTo(flowConnector, { scaleX: 0, transformOrigin: "left center" }, {
+          scaleX: 1,
+          ease: "none",
+          scrollTrigger: {
+            trigger: flowShell,
+            start: "top 78%",
+            end: "bottom 45%",
+            scrub: 0.6,
+          }
+        });
+        // Step numbers pop in with stagger as user scrolls
+        const steps = flowShell.querySelectorAll(".flow-num");
+        steps.forEach((step, i) => {
+          gsap.fromTo(step, { scale: 0.5, opacity: 0 }, {
+            scale: 1, opacity: 1,
+            duration: 0.4,
+            ease: "back.out(1.6)",
+            scrollTrigger: {
+              trigger: flowShell,
+              start: `top ${78 - i * 4}%`,
+              toggleActions: "play none none none",
+            }
+          });
+        });
+      }
+
+      // ---- Hero stats count-up ----
+      document.querySelectorAll(".hero-stat .num[data-count]").forEach((el) => {
+        const target = parseInt(el.getAttribute("data-count"), 10);
+        ScrollTrigger.create({
+          trigger: el, start: "top 60%",
+          onEnter: () => {
+            gsap.fromTo(el, { textContent: 0 }, {
+              textContent: target, duration: 1.5, ease: "power2.out",
+              snap: { textContent: 1 },
+              onUpdate: function () { el.textContent = Math.round(this.targets()[0].textContent); },
+            });
+          },
+          once: true,
+        });
+      });
+
+    } else {
+      console.warn("GSAP not loaded, using CSS fallback.");
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add("visible"); });
+      }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+      document.querySelectorAll(".reveal, .reveal-scale, .stagger-children").forEach(el => io.observe(el));
+      document.querySelector(".hero.reveal")?.classList.add("visible");
+    }
+
+    /* =============================================================
+       PROGRESS BAR — native scroll
+       ============================================================= */
+    const progressBar = document.getElementById("progressBar");
+    window.addEventListener("scroll", () => {
+      const scrollTop = window.scrollY;
+      const docH = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docH > 0 ? (scrollTop / docH) * 100 : 0;
+      progressBar.style.width = Math.min(100, pct) + "%";
+    }, { passive: true });
+
+    /* =============================================================
+       ACTIVE NAV LINK — native scroll
+       ============================================================= */
+    const navLinks = document.querySelectorAll(".nav a");
+    const navSections = document.querySelectorAll("section[id], header[id]");
+    function updateActiveNav() {
+      const scrollY = window.scrollY;
+      let currentId = "";
+      navSections.forEach(sec => {
+        if (scrollY >= sec.offsetTop - 120) currentId = sec.id;
+      });
+      navLinks.forEach(link => {
+        link.classList.toggle("active", link.getAttribute("href") === "#" + currentId);
+      });
+    }
+    window.addEventListener("scroll", updateActiveNav, { passive: true });
+
+    navLinks.forEach(link => {
+      link.addEventListener("click", (e) => {
+        e.preventDefault();
+        const target = document.querySelector(link.getAttribute("href"));
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+
+    /* =============================================================
+       RESIZE — unified handler
+       ============================================================= */
+    window.addEventListener("resize", () => {
+      geoResize();
+      buildCircuit();
+      webglResize();
+      sectionWeights = getSectionWeights();
+    });
+
+    /* =============================================================
+       MOUSE — for particles
+       ============================================================= */
+    window.addEventListener("mousemove", (e) => {
+      targetMouse3.x = (e.clientX - W / 2);
+      targetMouse3.y = -(e.clientY - H / 2);
+    });
+    window.addEventListener("mouseleave", () => {
+      targetMouse3.x = -9999;
+      targetMouse3.y = -9999;
+    });
+
+    /* =============================================================
+       CUSTOM CURSOR
+       ============================================================= */
+    const cursor = document.getElementById("cursor");
+    let cursorX = window.innerWidth / 2;
+    let cursorY = window.innerHeight / 2;
+    let cursorTargetX = cursorX;
+    let cursorTargetY = cursorY;
+    let cursorVisible = false;
+    let cursorHover = false;
+
+    // Hide native cursor
+    document.body.style.cursor = "none";
+    document.querySelectorAll("a, button, [data-tilt], .scroll-cue").forEach(el => {
+      el.style.cursor = "none";
+    });
+
+    document.addEventListener("mousemove", (e) => {
+      cursorTargetX = e.clientX;
+      cursorTargetY = e.clientY;
+      if (!cursorVisible) {
+        cursorVisible = true;
+        cursor.style.opacity = "1";
+      }
+    });
+
+    document.addEventListener("mouseleave", () => {
+      cursorVisible = false;
+      cursor.style.opacity = "0";
+    });
+
+    // Hover detection on interactive elements
+    const hoverTargets = document.querySelectorAll("a, button, [data-tilt], .scroll-cue, .flow-step, .hero-principle, .method-card, .pipeline-card, .asset-card");
+    hoverTargets.forEach(el => {
+      el.addEventListener("mouseenter", () => {
+        cursorHover = true;
+        cursor.classList.add("hover");
+      });
+      el.addEventListener("mouseleave", () => {
+        cursorHover = false;
+        cursor.classList.remove("hover");
+      });
+    });
+
+    // Click animation
+    document.addEventListener("mousedown", () => cursor.classList.add("clicked"));
+    document.addEventListener("mouseup", () => cursor.classList.remove("clicked"));
+
+    // Cursor render loop (separate rAF for smooth cursor)
+    function cursorLoop() {
+      cursorX += (cursorTargetX - cursorX) * 0.18;
+      cursorY += (cursorTargetY - cursorY) * 0.18;
+      cursor.style.left = cursorX + "px";
+      cursor.style.top = cursorY + "px";
+      requestAnimationFrame(cursorLoop);
+    }
+    requestAnimationFrame(cursorLoop);
+
+    /* =============================================================
+       HERO TITLE — character-by-character reveal
+       ============================================================= */
+    const heroTitle = document.querySelector(".hero h1");
+    function splitTitle() {
+      const frag = document.createDocumentFragment();
+      heroTitle.childNodes.forEach(node => {
+        if (node.nodeType === 3) {
+          // Text node: split each character
+          node.textContent.split("").forEach(char => {
+            const span = document.createElement("span");
+            span.className = "char";
+            span.textContent = char;
+            frag.appendChild(span);
+          });
+        } else if (node.nodeType === 1) {
+          // Element node (e.g. .hl span): keep text intact for gradient clip
+          const clone = node.cloneNode(false);
+          clone.className = node.className;
+          clone.textContent = node.textContent; // preserve original text as single unit
+          clone.classList.add("char"); // animate as a single "character block"
+          frag.appendChild(clone);
+        }
+      });
+      heroTitle.textContent = "";
+      heroTitle.appendChild(frag);
+    }
+    splitTitle();
+
+    /* =============================================================
+       3D TILT on cards
+       ============================================================ */
+    document.querySelectorAll("[data-tilt]").forEach(card => {
+      card.addEventListener("mousemove", (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const centerX = rect.width / 2;
+        const centerY = rect.height / 2;
+        const rotateX = ((y - centerY) / centerY) * -8;
+        const rotateY = ((x - centerX) / centerX) * 8;
+        card.style.transform = `perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-4px)`;
+        card.style.boxShadow = "0 20px 60px rgba(0,0,0,0.3)";
+        // Move glare
+        const glare = card.querySelector(".card-glare");
+        if (glare) {
+          glare.style.background = `radial-gradient(ellipse at ${x}px ${y}px, rgba(255,255,255,0.07) 0%, transparent 70%)`;
+        }
+      });
+      card.addEventListener("mouseleave", () => {
+        card.style.transform = "perspective(900px) rotateX(0deg) rotateY(0deg) translateY(0px)";
+        card.style.boxShadow = "none";
+      });
+      card.addEventListener("mouseenter", () => {
+        card.style.transition = "transform 0.1s ease-out, box-shadow 0.3s ease-out";
+      });
+      card.addEventListener("mouseleave", () => {
+        card.style.transition = "transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.4s ease-out";
+      });
+    });
+
+    /* =============================================================
+       MAGNETIC HOVER on nav links
+       ============================================================ */
+    navLinks.forEach(link => {
+      link.addEventListener("mousemove", (e) => {
+        const rect = link.getBoundingClientRect();
+        const x = e.clientX - rect.left - rect.width / 2;
+        const y = e.clientY - rect.top - rect.height / 2;
+        link.style.transform = `translate(${x * 0.3}px, ${y * 0.3}px)`;
+        link.style.transition = "transform 0.15s ease-out";
+      });
+      link.addEventListener("mouseleave", () => {
+        link.style.transform = "translate(0px, 0px)";
+        link.style.transition = "transform 0.4s cubic-bezier(0.22, 0.61, 0.36, 1)";
+      });
+    });
+
+    /* =============================================================
+       RIPPLE on nav & scroll-cue click
+       ============================================================ */
+    function createRipple(e, el) {
+      const ripple = document.createElement("span");
+      ripple.className = "ripple-effect";
+      const rect = el.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height);
+      ripple.style.width = ripple.style.height = size + "px";
+      ripple.style.left = (e.clientX - rect.left - size / 2) + "px";
+      ripple.style.top = (e.clientY - rect.top - size / 2) + "px";
+      el.style.position = el.style.position || "relative";
+      el.style.overflow = "hidden";
+      el.appendChild(ripple);
+      ripple.addEventListener("animationend", () => ripple.remove());
+    }
+    document.querySelectorAll(".nav a, .scroll-cue").forEach(el => {
+      el.addEventListener("click", (e) => createRipple(e, el));
+    });
+
+    /* =============================================================
+       PARALLAX on ambient orbs — native scroll
+       ============================================================ */
+    window.addEventListener("scroll", () => {
+      const scrollY = window.scrollY;
+      const orbs = document.querySelectorAll(".ambient-orb");
+      if (orbs[0]) orbs[0].style.transform = `translate(${Math.sin(scrollY * 0.0006) * 30}px, ${Math.cos(scrollY * 0.0004) * 20}px)`;
+      if (orbs[1]) orbs[1].style.transform = `translate(${Math.cos(scrollY * 0.0005) * 40}px, ${Math.sin(scrollY * 0.0007) * 25}px)`;
+    }, { passive: true });
+
+  })();
+  </script>
+</body>
+</html>
