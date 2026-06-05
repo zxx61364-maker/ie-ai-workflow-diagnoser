@@ -95,7 +95,17 @@ const SYSTEM_PROMPT = [
   '- \u6d41\u7a0b\u5c42: the goal is mostly clear, but execution steps are not broken down enough',
   '- \u9a8c\u6536\u5c42: handoff, input/output, or acceptance criteria are unclear',
   '- \u590d\u76d8\u5c42: rework risk exists, but standardization or review assets are missing',
-  '- \u53ef\u8fdb\u5165\u6267\u884c: all six fields are substantially complete and actionable'
+  '- \u53ef\u8fdb\u5165\u6267\u884c: all six fields are substantially complete and actionable',
+  '',
+  'Roles diagnosis policy:',
+  '- Treat roles as a semantic responsibility field, not just a filled/blank field.',
+  '- Humans should own goals, boundaries, judgment, acceptance, and final decisions.',
+  '- AI should mainly organize, draft, structure information, analyze first pass data, or offer options.',
+  '- Do not over-promote to \u9a8c\u6536\u5c42 only because handoff is vague when the flow text clearly says the process is not stable, not fixed, or handled ad hoc; prefer \u6d41\u7a0b\u5c42 first.',
+  '- If the human/AI boundary is vague or missing human judgment checkpoints, prefer \u6d41\u7a0b\u5c42 and explicitly mention \u4eba\u673a\u5206\u5de5\u4e0d\u6e05 or \u4eba\u5de5\u5224\u65ad\u8d23\u4efb\u7f3a\u5931 in the Chinese output.',
+  '- If judgment, tradeoff, acceptance, or final decisions are wrongly delegated to AI, call that out explicitly; map it to \u6d41\u7a0b\u5c42 when the responsibility boundary is the main issue.',
+  '- If AI output exists but no human acceptance owner or pass/fail criteria is defined, prefer \u9a8c\u6536\u5c42 and mention AI \u8f93\u51fa\u540e\u7684\u9a8c\u6536\u8d23\u4efb\u4e0d\u6e05.',
+  '- If roles clearly say humans decide/verify/accept and AI drafts/organizes/options, do not block only because of roles; continue checking handoff, waste, and standardize.'
 ].join('\n');
 
 app.use(express.json());
@@ -124,6 +134,10 @@ function hasAny(text, words) {
   return words.some(function includesWord(word) {
     return text.includes(word);
   });
+}
+
+function hasPattern(text, pattern) {
+  return pattern.test(text || '');
 }
 
 function normalizeText(value) {
@@ -182,6 +196,8 @@ function fallbackDiagnose(values) {
   var handoffLen = textLen(values.handoff);
   var standardizeLen = textLen(values.standardize);
   var wasteText = values.waste || '';
+  var rolesText = values.roles || '';
+  var roleContext = [values.flow, values.roles, values.handoff].join('\n');
 
   var vaguePatterns = [
     '\u505a\u4e1c\u897f',
@@ -240,6 +256,13 @@ function fallbackDiagnose(values) {
   var hasFlowChain = /(?:->|→|\u5148|\u518d|\u7136\u540e|\u6700\u540e)/.test(values.flow);
   var hasHandoffTerms = /(?:\u8f93\u5165|\u8f93\u51fa|\u6807\u51c6|\u9a8c\u6536|\u81f3\u5c11)/.test(values.handoff);
   var hasWasteLoop = /(?:\u8fd4\u5de5|\u53cd\u590d|\u91cd\u590d|\u6765\u56de)/.test(wasteText);
+  var hasHumanDecisionSignal = hasPattern(rolesText, /(?:\u6211|\u4eba|\u4eba\u5de5|\u7528\u4eba\u7ecf\u7406|\u4e3b\u7ba1|\u8d1f\u8d23\u4eba|\u8001\u5e08|\u8001\u677f).*(?:\u5224\u65ad|\u7b5b\u9009|\u9a8c\u6536|\u51b3\u5b9a|\u786e\u8ba4|\u590d\u6838|\u62cd\u677f|\u5ba1\u6838|\u68c0\u67e5|\u6700\u7ec8)|(?:\u5224\u65ad|\u7b5b\u9009|\u9a8c\u6536|\u51b3\u5b9a|\u786e\u8ba4|\u590d\u6838|\u62cd\u677f|\u5ba1\u6838|\u68c0\u67e5|\u6700\u7ec8).{0,8}(?:\u6211\u6765|\u4eba\u5de5|\u4eba\u8d1f\u8d23|\u7528\u4eba\u7ecf\u7406|\u4e3b\u7ba1|\u8d1f\u8d23\u4eba)|(?:\u4eba\u5de5\u590d\u6838|\u6700\u7ec8\u51b3\u7b56)/);
+  var hasAiExecutionSignal = hasPattern(rolesText, /AI.*(?:\u751f\u6210|\u6574\u7406|\u5206\u6790|\u8f93\u51fa\u521d\u7a3f|\u63d0\u4f9b\u5907\u9009|\u8d77\u8349|\u5f52\u7c7b|\u6458\u8981|\u521d\u7b5b|\u6807\u8bb0)/i);
+  var hasWrongAiDelegation = hasPattern(rolesText, /(?:AI\s*(?:\u51b3\u5b9a|\u5224\u65ad\u54ea\u4e2a\u6700\u597d|\u76f4\u63a5\u7ed9\u6700\u7ec8\u65b9\u6848|\u5168\u6743\u5b8c\u6210|\u76f4\u63a5\u505a\u5b8c)|\u4ea4\u7ed9\s*AI\s*\u5224\u65ad|\u8ba9\s*AI\s*\u5b9a)/i);
+  var hasVagueRoleSignal = hasPattern(rolesText, /(?:\u4e00\u8d77\u505a|\u914d\u5408\u5b8c\u6210|AI\s*\u5e2e\u6211\u5f04|\u6211\u518d\u770b\u770b|AI\s*\u8d1f\u8d23\u5927\u90e8\u5206|\u5927\u90e8\u5206\u4ea4\u7ed9\s*AI|AI\s*\u5e2e\u6211\u505a)/i);
+  var hasMissingHumanReview = hasPattern(roleContext, /(?:\u6ca1\u6709|\u6ca1).{0,8}(?:\u4eba|\u4eba\u5de5|\u8c01|\u4e13\u95e8).{0,8}(?:\u5224\u65ad|\u590d\u6838|\u786e\u8ba4|\u68c0\u67e5)|(?:\u65e0\u4eba|\u6ca1\u4eba).{0,6}(?:\u5224\u65ad|\u590d\u6838|\u786e\u8ba4|\u68c0\u67e5)/);
+  var hasMissingOutputAcceptance = hasPattern(roleContext, /(?:AI.*(?:\u8f93\u51fa|\u751f\u6210|\u521d\u7a3f).{0,20}(?:\u6ca1\u6709|\u6ca1|\u6ca1\u4eba|\u65e0\u4eba).{0,8}(?:\u9a8c\u6536|\u5224\u65ad.*\u80fd\u7528|\u68c0\u67e5.*\u80fd\u7528|\u901a\u8fc7|\u4e0d\u901a\u8fc7)|(?:\u6ca1\u6709|\u6ca1|\u6ca1\u4eba|\u65e0\u4eba).{0,8}(?:\u9a8c\u6536|\u5224\u65ad.*\u80fd\u7528|\u68c0\u67e5.*\u80fd\u7528|\u901a\u8fc7|\u4e0d\u901a\u8fc7))/);
+  var hasRoleBoundaryProblem = hasWrongAiDelegation || hasVagueRoleSignal || hasMissingHumanReview || (hasAiExecutionSignal && !hasHumanDecisionSignal);
 
   var result = {
     reasoning: ['\u5f53\u524d\u4e3a\u89c4\u5219\u56de\u9000\u7ed3\u679c'],
@@ -256,11 +279,33 @@ function fallbackDiagnose(values) {
     return result;
   }
 
+  if (hasMissingOutputAcceptance) {
+    result.layer = LAYERS.handoff;
+    result.problem = 'AI \u8f93\u51fa\u540e\u7684\u9a8c\u6536\u8d23\u4efb\u4e0d\u6e05\uff0c\u76ee\u524d\u6ca1\u6709\u660e\u786e\u8bf4\u8c01\u5224\u65ad\u7ed3\u679c\u662f\u5426\u80fd\u7528\u3002';
+    result.next_action = '\u5148\u8865\u9a8c\u6536';
+    result.next_detail = '\u5148\u8865\u6e05 AI \u8f93\u51fa\u540e\u7531\u8c01\u9a8c\u6536\u3001\u6309\u4ec0\u4e48\u6807\u51c6\u5224\u65ad\u901a\u8fc7\uff0c\u4ee5\u53ca\u4e0d\u901a\u8fc7\u65f6\u7531\u8c01\u5904\u7406\u3002';
+    result.reasoning = ['AI \u8f93\u51fa\u540e\u7f3a\u5c11\u4eba\u5de5\u9a8c\u6536\u8282\u70b9', '\u5f53\u524d\u4e3a\u89c4\u5219\u56de\u9000\u7ed3\u679c'];
+    return result;
+  }
+
+  if (hasRoleBoundaryProblem) {
+    result.layer = LAYERS.flow;
+    result.problem = hasWrongAiDelegation
+      ? '\u4eba\u673a\u5206\u5de5\u4e0d\u6e05\uff0c\u5b58\u5728\u628a\u4eba\u5de5\u5224\u65ad\u3001\u53d6\u820d\u6216\u6700\u7ec8\u51b3\u7b56\u8d23\u4efb\u9519\u8bef\u5916\u5305\u7ed9 AI \u7684\u98ce\u9669\u3002'
+      : '\u4eba\u673a\u5206\u5de5\u4e0d\u6e05\uff0c\u6d41\u7a0b\u91cc\u7f3a\u5c11\u660e\u786e\u7684\u4eba\u5de5\u5224\u65ad\u6216\u590d\u6838\u8282\u70b9\u3002';
+    result.next_action = '\u5148\u62c6\u5206\u5de5';
+    result.next_detail = '\u628a\u4efb\u52a1\u62c6\u6210 4 \u5230 6 \u6b65\uff0c\u6807\u660e\u54ea\u4e9b\u6b65\u9aa4\u7531 AI \u751f\u6210\u3001\u6574\u7406\u6216\u63d0\u4f9b\u5907\u9009\uff0c\u54ea\u4e9b\u6b65\u9aa4\u5fc5\u987b\u7531\u4eba\u8d1f\u8d23\u5224\u65ad\u3001\u9a8c\u6536\u548c\u6700\u7ec8\u51b3\u7b56\u3002';
+    result.reasoning = [hasWrongAiDelegation ? '\u4eba\u5de5\u5224\u65ad\u8d23\u4efb\u88ab\u9519\u8bef\u5916\u5305\u7ed9 AI' : '\u7f3a\u5c11\u6e05\u6670\u7684\u4eba\u5de5\u5224\u65ad\u8282\u70b9', '\u5f53\u524d\u4e3a\u89c4\u5219\u56de\u9000\u7ed3\u679c'];
+    return result;
+  }
+
   if (flowLen < 16 || rolesLen < 10 || !hasFlowChain) {
     result.layer = LAYERS.flow;
-    result.problem = '\u4f60\u77e5\u9053\u60f3\u505a\u4ec0\u4e48\uff0c\u4f46\u8fd8\u6ca1\u6709\u628a\u4efb\u52a1\u62c6\u6210\u53ef\u6267\u884c\u6b65\u9aa4\u3002';
+    result.problem = rolesLen < 10
+      ? '\u4f60\u77e5\u9053\u60f3\u505a\u4ec0\u4e48\uff0c\u4f46\u6bcf\u4e00\u6b65\u7531\u4eba\u8fd8\u662f AI \u8d1f\u8d23\u8fd8\u6ca1\u6709\u8bf4\u6e05\u3002'
+      : '\u4f60\u77e5\u9053\u60f3\u505a\u4ec0\u4e48\uff0c\u4f46\u8fd8\u6ca1\u6709\u628a\u4efb\u52a1\u62c6\u6210\u53ef\u6267\u884c\u6b65\u9aa4\u3002';
     result.next_action = '\u5148\u62c6\u6d41\u7a0b';
-    result.next_detail = '\u5148\u628a\u6d41\u7a0b\u6539\u6210 4 \u5230 6 \u6b65\uff0c\u5e76\u660e\u786e\u6bcf\u4e00\u6b65\u7531 AI \u8fd8\u662f\u4eba\u5de5\u5b8c\u6210\u3002';
+    result.next_detail = '\u5148\u628a\u6d41\u7a0b\u6539\u6210 4 \u5230 6 \u6b65\uff0c\u5e76\u660e\u786e\u6bcf\u4e00\u6b65\u7531 AI \u8fd8\u662f\u4eba\u5de5\u5b8c\u6210\uff0c\u4eba\u5de5\u5224\u65ad\u548c\u590d\u6838\u8282\u70b9\u4e0d\u8981\u7701\u7565\u3002';
     return result;
   }
 
