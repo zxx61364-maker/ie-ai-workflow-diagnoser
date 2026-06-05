@@ -4,7 +4,7 @@
 
 当前项目处于：
 
-> `V1` 收口完成；`V2-P1 roles / 人机分工诊断增强` 与 `V2-P2 handoff / 验收字段细分` 都已完成最小后端改进与回归验证。
+> `V1` 收口完成；`V2-P1 roles / 人机分工诊断增强` 与 `V2-P2 handoff / 验收字段细分` 的既有后端增强仍保留在 master；`V2 UI` 工作台重构已合并；下一步应优先做验收与稳定性确认，而不是继续扩功能。
 
 ---
 
@@ -24,6 +24,45 @@
   - [ie-ai-v2-p2-handoff-diagnostic-draft.md](C:/Users/HP/Desktop/pppt/framework/ie-ai-v2-p2-handoff-diagnostic-draft.md)
   - [ai-diagnostic-v2-p2-handoff-regression-set.md](C:/Users/HP/Desktop/pppt/examples/ai-diagnostic-v2-p2-handoff-regression-set.md)
   - [ai-diagnostic-v2-p2-handoff-regression.md](C:/Users/HP/Desktop/pppt/examples/ai-diagnostic-v2-p2-handoff-regression.md)
+- `V2 UI` 工作台重构已合并回 master：
+  - 最新合并提交：`947b937 merge: integrate V2 UI workspace rebuild`
+  - 相关页面重构提交：`a51fde9 / f2f336d / 5bb5941 refactor: rebuild diagnostic workspace layout`
+
+---
+
+## V2 UI 工作台重构合并结论
+
+1. `V2 UI` 重构已合并回 master。
+2. 本次 UI 重构的主要目标不是新增诊断规则，而是重构前端信息架构。
+3. 页面已从旧版“方法论展示 + Canvas + 多结果卡”收口为新版“诊断工作台”。
+4. 当前新版 UI 主流程为：
+   - 描述任务
+   - 补全六问
+   - 查看结论
+5. `Canvas` 不再作为主界面核心；方法论内容已降级到诊断依据和诊断路径说明。
+6. 六问已按三组组织：
+   - 目标与流程
+   - 分工与验收
+   - 浪费与沉淀
+7. 结果区采用“结论优先”组织方式，优先显示：
+   - 当前问题层级
+   - 关键问题
+   - 下一步动作
+8. 前端已新增复制诊断报告能力。
+9. 前端已新增必填校验与基础引导校验。
+10. 原有 `/api/diagnose` 接口和返回字段保持不变。
+11. 未新增诊断层级。
+12. 未引入数据库、账号或历史记录。
+13. master 仍保留 `V2-P1 roles` 的既有后端增强。
+14. 当前 master 也仍保留既有的 `V2-P2 handoff` 后端增强；本次 UI 合并本身没有继续新增 handoff 规则或扩大诊断范围。
+
+当前主线状态：
+
+- `V1` 已完成自然输入验证并收口
+- `V2-P1 roles` 已完成最小后端增强
+- `V2-P2 handoff` 的既有最小后端增强仍保留在 master
+- `V2 UI` 工作台重构已合并
+- 下一步应先做验收和稳定性确认，不建议立即继续扩功能
 
 ---
 
@@ -122,12 +161,12 @@ round3、`V2-P1` 与 `V2-P2` 回归之后，当前后续依据是：
   - 状态：已完成最小后端增强
   - 证据：`N7`、`H1-H4` 和 `HX` 已能更具体地区分验收标准、责任人、输出形式和异常处理缺口
 
-当前不建议继续继续扩大 `V2-P1` 或 `V2-P2` 范围。  
+当前不建议继续扩大 `V2-P1`、`V2-P2` 或 `V2 UI` 范围。  
 更合理的做法是：
 
-1. 接受 `V2-P1 roles + V2-P2 handoff` 已完成当前最小闭环
-2. 保持当前 5 层级和前端字段不变
-3. 如果还要继续推进，先决定是补 AI 主路径抽测，还是暂停在当前阶段收口
+1. 接受 `V2-P1 roles + V2-P2 handoff + V2 UI` 已形成当前主线的最小闭环
+2. 保持当前 5 层级、前端字段和接口结构不变
+3. 先做一轮新版 UI 的人工体验验收和稳定性确认，再决定是否继续推进局部后端规则
 
 ---
 
@@ -154,4 +193,4 @@ round3 收口只涉及文档，不涉及诊断逻辑代码：
 
 当前更新后：
 
-> `V2-P1 roles` 与 `V2-P2 handoff` 都已完成最小后端增强与回归验证；当前更合理的下一步不是继续加功能，而是决定是否补 AI 主路径抽测，还是把这一阶段视为正式收口点。
+> `V2 UI` 工作台重构已经并入 master，主线现在同时保留 `V2-P1 roles` 与 `V2-P2 handoff` 的既有后端增强；当前更合理的下一步是先做新版 UI 的人工体验验收，而不是继续扩展新功能。
