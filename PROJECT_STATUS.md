@@ -4,7 +4,7 @@
 
 当前项目处于：
 
-> `V1` 收口完成，`V2` 尚未启动；round3 自然输入验证已完成，现处于 `V2` 立项前校准阶段。
+> `V1` 收口完成；`V2-P1 roles / 人机分工诊断增强` 已完成最小后端改进与回归验证；下一候选项是 `V2-P2 handoff / 验收字段细分`。
 
 ---
 
@@ -17,6 +17,9 @@
 - 第三轮自然输入验证已完成：
   - [ai-diagnostic-v1-natural-input-validation-set.md](C:/Users/HP/Desktop/pppt/examples/ai-diagnostic-v1-natural-input-validation-set.md)
   - [ai-diagnostic-v1-validation-round3-natural-input.md](C:/Users/HP/Desktop/pppt/examples/ai-diagnostic-v1-validation-round3-natural-input.md)
+- `V2-P1 roles` 最小后端增强已完成：
+  - [ie-ai-v2-p1-roles-diagnostic-draft.md](C:/Users/HP/Desktop/pppt/framework/ie-ai-v2-p1-roles-diagnostic-draft.md)
+  - [ai-diagnostic-v2-p1-roles-regression.md](C:/Users/HP/Desktop/pppt/examples/ai-diagnostic-v2-p1-roles-regression.md)
 
 ---
 
@@ -41,27 +44,61 @@
 
 ---
 
-## 当前 V2 立项依据
+## V2-P1 完成状态
 
-round3 之后，当前最合理的 `V2` 第一阶段依据是：
+`V2-P1 roles / 人机分工诊断增强` 已完成最小后端改进。
 
-- `V2-P1`：`roles` / 人机分工诊断增强
-  - 依据：`N6`
-- `V2-P2`：`handoff` / 验收字段细分
-  - 依据：`N6`、`N7`
+已完成内容：
 
-当前不建议因为 round3 结果而直接修改 `V1` 诊断代码。  
-更合理的做法是：
+1. AI prompt 增强
+   - 明确人应负责目标、边界、判断、验收和最终决策
+   - 明确 AI 适合负责整理、初稿、结构化和备选方案
+   - 对人机边界模糊、判断责任外包、AI 输出后无人验收给出更明确判断
 
-1. 接受 `AI 主路径 = V1 正式主路径`
-2. 接受 `规则兜底 = 最小可用兜底`
-3. 用 round3 结果直接启动 `V2` 需求收口
+2. fallback 规则增强
+   - 增加人工判断信号
+   - 增加 AI 执行信号
+   - 增加错误外包信号
+   - 增加模糊分工信号
+   - 增加 AI 输出后无人验收信号
+
+3. 回归验证完成
+   - fallback 专项样本：6 / 6 命中
+   - AI 主路径专项样本：5 / 5 命中
+   - round3 自然输入样本：8 / 8 命中
+
+未改变：
+
+- 未新增问题层级
+- 未新增前端字段
+- 未改页面 UI
+- 未改项目定位
 
 ---
 
-## 本轮收口范围
+## 当前 V2 后续依据
 
-本轮收口只涉及文档，不涉及诊断逻辑代码：
+round3 与 `V2-P1` 回归之后，当前后续依据是：
+
+- `V2-P1`：`roles` / 人机分工诊断增强
+  - 状态：已完成最小后端增强
+  - 证据：`N6` 已能稳定回到 `流程层`，并明确指出人工判断责任缺失
+- `V2-P2`：`handoff` / 验收字段细分
+  - 状态：下一候选项
+  - 依据：`N7` 仍说明验收标准存在粗粒度问题
+
+当前不建议继续扩大 `V2-P1` 范围。  
+更合理的做法是：
+
+1. 接受 `V2-P1 roles` 已完成最小闭环
+2. 保持当前 5 层级和前端字段不变
+3. 进入 `V2-P2 handoff` 前先写最小草案
+
+---
+
+## round3 收口范围
+
+round3 收口只涉及文档，不涉及诊断逻辑代码：
 
 - 新增验证样本集
 - 新增 round3 验证记录
@@ -79,3 +116,7 @@ round3 之后，当前最合理的 `V2` 第一阶段依据是：
 ## 一句话状态
 
 > `V1` 已完成自然输入 round3 验证，AI 主路径已可作为主要诊断路径；规则兜底保留为最小可用方案；`N6` 已明确指向 `V2-P1 人机分工诊断增强`。
+
+当前更新后：
+
+> `V2-P1 roles` 已完成最小后端增强与回归验证；下一步应进入 `V2-P2 handoff / 验收字段细分` 的草案定义，而不是继续扩大 roles 范围。
