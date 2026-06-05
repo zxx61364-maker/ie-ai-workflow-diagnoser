@@ -6,41 +6,46 @@
   <title>AI 工作流诊断器</title>
   <style>
     :root {
-      --bg: #f4f7fb;
-      --bg-soft: #edf3fb;
-      --panel: rgba(255, 255, 255, 0.9);
-      --panel-strong: rgba(255, 255, 255, 0.96);
-      --text: #17304a;
-      --muted: #617489;
-      --line: #d7e0ea;
-      --blue: #146cc8;
-      --blue-soft: #e3f0ff;
-      --green: #0f8a69;
-      --green-soft: #ddf7ee;
-      --amber: #cf8618;
-      --amber-soft: #fff2dc;
-      --red: #d34c60;
-      --red-soft: #ffe5ea;
-      --shadow: 0 18px 44px rgba(32, 62, 88, 0.12);
-      --radius-xl: 28px;
-      --radius-lg: 22px;
-      --radius-md: 16px;
-      --radius-sm: 12px;
+      --bg: #f5f7f6;
+      --surface: #ffffff;
+      --surface-soft: #f8fbfa;
+      --surface-warm: #fbf8f1;
+      --text: #182521;
+      --muted: #66736e;
+      --subtle: #89938f;
+      --line: #dce4e0;
+      --line-strong: #c8d3ce;
+      --ink: #18312b;
+      --teal: #167265;
+      --teal-soft: #e2f3ef;
+      --coral: #ba4f3b;
+      --coral-soft: #fae8e3;
+      --gold: #9b6b18;
+      --gold-soft: #f7ecd5;
+      --blue: #2f6f95;
+      --blue-soft: #e6f0f5;
+      --shadow: 0 20px 54px rgba(31, 48, 43, 0.1);
+      --radius: 8px;
+      --radius-lg: 14px;
     }
 
     * {
       box-sizing: border-box;
     }
 
+    html {
+      scroll-behavior: smooth;
+    }
+
     body {
       margin: 0;
       min-height: 100vh;
       color: var(--text);
-      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-family: "Aptos", "PingFang SC", "Microsoft YaHei", sans-serif;
       background:
-        radial-gradient(circle at 12% 12%, rgba(20, 108, 200, 0.1), transparent 20%),
-        radial-gradient(circle at 88% 10%, rgba(15, 138, 105, 0.1), transparent 16%),
-        linear-gradient(180deg, #f8fbff 0%, var(--bg) 100%);
+        linear-gradient(135deg, rgba(22, 114, 101, 0.08) 0 25%, transparent 25% 50%, rgba(186, 79, 59, 0.07) 50% 75%, transparent 75%),
+        linear-gradient(180deg, #fbfcfa 0%, var(--bg) 100%);
+      background-size: 28px 28px, auto;
     }
 
     button,
@@ -48,199 +53,220 @@
       font: inherit;
     }
 
-    .page {
-      max-width: 1380px;
-      margin: 0 auto;
-      padding: 28px 22px 56px;
+    button {
+      border: 0;
+      cursor: pointer;
     }
 
-    .hero,
-    .card,
-    .summary,
-    .detail-panel {
-      border: 1px solid rgba(255, 255, 255, 0.88);
-      border-radius: var(--radius-xl);
-      background: var(--panel);
-      backdrop-filter: blur(14px);
-      box-shadow: var(--shadow);
+    button:disabled {
+      cursor: wait;
+      opacity: 0.72;
+    }
+
+    .page {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 56px;
     }
 
     .hero {
-      position: relative;
-      overflow: hidden;
-      padding: 34px 36px;
-      margin-bottom: 22px;
-    }
-
-    .hero::after {
-      content: "";
-      position: absolute;
-      width: 260px;
-      height: 260px;
-      right: -90px;
-      bottom: -90px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(20, 108, 200, 0.18), transparent 70%);
-      pointer-events: none;
-    }
-
-    .eyebrow,
-    .field-map,
-    .tag,
-    .pill,
-    .legend-item,
-    .canvas-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      border-radius: 999px;
+      min-height: 250px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+      gap: 32px;
+      align-items: end;
+      padding: 32px 36px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.78)),
+        linear-gradient(120deg, rgba(22, 114, 101, 0.14), rgba(155, 107, 24, 0.12));
+      box-shadow: var(--shadow);
     }
 
     .eyebrow {
-      padding: 8px 12px;
-      background: rgba(255, 255, 255, 0.76);
-      color: var(--blue);
+      width: fit-content;
+      margin: 0 0 18px;
+      padding: 7px 10px;
+      border: 1px solid rgba(22, 114, 101, 0.22);
+      border-radius: 999px;
+      color: var(--teal);
+      background: rgba(255, 255, 255, 0.72);
       font-size: 13px;
       font-weight: 800;
-      letter-spacing: 0.04em;
     }
 
     h1 {
-      margin: 16px 0 12px;
-      max-width: 880px;
-      font-size: clamp(34px, 5vw, 58px);
+      margin: 0;
+      max-width: 760px;
+      font-size: clamp(34px, 5vw, 56px);
       line-height: 1.02;
-      letter-spacing: -0.04em;
+      letter-spacing: 0;
     }
 
     .subtitle {
-      max-width: 880px;
-      margin: 0;
+      max-width: 760px;
+      margin: 12px 0 0;
       color: var(--muted);
       font-size: 18px;
-      line-height: 1.8;
+      line-height: 1.62;
     }
 
     .hero-actions,
-    .hero-tags,
-    .action-row,
-    .legend,
-    .pill-row {
+    .form-actions,
+    .result-actions,
+    .mini-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 10px;
+      align-items: center;
     }
 
     .hero-actions {
-      margin-top: 24px;
+      margin-top: 20px;
     }
 
-    .hero-tags {
-      margin-top: 18px;
-    }
-
-    .tag,
-    .pill,
-    .legend-item,
-    .canvas-badge {
-      padding: 9px 12px;
-      background: rgba(255, 255, 255, 0.92);
-      border: 1px solid var(--line);
-      color: var(--muted);
-      font-size: 13px;
-      font-weight: 700;
-    }
-
-    .pill.flow {
-      color: #925810;
-      background: var(--amber-soft);
-      border-color: rgba(207, 134, 24, 0.18);
-    }
-
-    .pill.review {
-      color: #145991;
-      background: var(--blue-soft);
-      border-color: rgba(20, 108, 200, 0.16);
-    }
-
-    .pill.ready {
-      color: #0b6d53;
-      background: var(--green-soft);
-      border-color: rgba(15, 138, 105, 0.16);
-    }
-
-    .pill.goal {
-      color: #9b2f42;
-      background: var(--red-soft);
-      border-color: rgba(211, 76, 96, 0.18);
-    }
-
-    .boundary-note {
-      margin-bottom: 24px;
-      padding: 14px 16px;
-      border-radius: var(--radius-md);
-      border: 1px solid rgba(20, 108, 200, 0.12);
-      background: rgba(255, 255, 255, 0.84);
-      color: var(--muted);
-      line-height: 1.75;
-    }
-
-    .tool-grid {
+    .hero-note {
+      align-self: stretch;
       display: grid;
-      grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
-      gap: 24px;
+      align-content: end;
+      gap: 14px;
+      padding: 20px;
+      border: 1px solid rgba(24, 49, 43, 0.1);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.66);
+    }
+
+    .hero-note strong {
+      font-size: 18px;
+    }
+
+    .hero-note p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .primary,
+    .secondary,
+    .ghost {
+      min-height: 42px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 16px;
+      border-radius: var(--radius);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .primary {
+      color: #fff;
+      background: var(--ink);
+      box-shadow: 0 10px 22px rgba(24, 49, 43, 0.18);
+    }
+
+    .secondary {
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid var(--line-strong);
+    }
+
+    .ghost {
+      color: var(--teal);
+      background: transparent;
+      border: 1px solid rgba(22, 114, 101, 0.22);
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin: 18px 0;
+    }
+
+    .step {
+      min-height: 116px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.86);
+    }
+
+    .step span {
+      display: inline-grid;
+      width: 28px;
+      height: 28px;
+      margin-bottom: 14px;
+      place-items: center;
+      border-radius: 50%;
+      color: #fff;
+      background: var(--teal);
+      font-weight: 900;
+      font-size: 13px;
+    }
+
+    .step h2 {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+
+    .step p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: 14px;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 0.94fr) minmax(360px, 0.72fr);
+      gap: 18px;
       align-items: start;
     }
 
-    .card {
-      padding: 24px;
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 14px 34px rgba(31, 48, 43, 0.08);
     }
 
-    .card h2 {
+    .panel-header {
+      padding: 22px 22px 0;
+    }
+
+    .panel-header h2,
+    .result-main h2 {
       margin: 0 0 8px;
       font-size: 24px;
     }
 
-    .lead {
+    .panel-header p,
+    .result-empty p,
+    .hint,
+    .field p {
       margin: 0;
       color: var(--muted);
+      line-height: 1.65;
       font-size: 14px;
-      line-height: 1.8;
     }
 
-    .starter-panel,
-    .section-block {
-      margin-top: 20px;
-      padding-top: 18px;
-      border-top: 1px solid rgba(20, 108, 200, 0.08);
+    .input-panel,
+    .result-panel {
+      overflow: hidden;
     }
 
-    .starter-box {
-      margin-top: 14px;
+    .input-body {
+      padding: 20px 22px 22px;
+    }
+
+    .starter {
       padding: 18px;
-      border-radius: var(--radius-lg);
-      background: linear-gradient(180deg, rgba(226, 239, 255, 0.9), rgba(255, 255, 255, 0.95));
-      border: 1px solid rgba(20, 108, 200, 0.14);
-    }
-
-    .starter-box h3,
-    .section-block h3,
-    .detail-card h4,
-    .result-card h3,
-    .summary h3 {
-      margin: 0 0 8px;
-    }
-
-    .starter-box p,
-    .section-block p,
-    .detail-card p,
-    .summary p,
-    .result-card p,
-    .result-item,
-    .rule-item {
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.75;
+      border: 1px solid rgba(22, 114, 101, 0.14);
+      border-radius: var(--radius);
+      background: var(--surface-soft);
     }
 
     .field {
@@ -252,478 +278,558 @@
       margin-top: 14px;
     }
 
-    .field label {
+    label {
       display: flex;
+      gap: 8px;
+      align-items: baseline;
       justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      font-size: 14px;
-      font-weight: 800;
+      color: var(--ink);
+      font-weight: 900;
     }
 
-    .field-map {
-      padding: 6px 10px;
-      background: rgba(20, 108, 200, 0.08);
-      color: #2d638e;
-      font-size: 12px;
+    label small {
+      color: var(--subtle);
       font-weight: 700;
-      white-space: nowrap;
     }
 
     textarea {
       width: 100%;
       min-height: 96px;
       resize: vertical;
-      border: 1px solid var(--line);
-      border-radius: var(--radius-md);
-      background: rgba(255, 255, 255, 0.94);
-      padding: 14px 16px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      padding: 12px 13px;
       color: var(--text);
+      background: #fff;
       line-height: 1.65;
-      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+      outline: none;
     }
 
     textarea:focus {
-      outline: none;
-      border-color: rgba(20, 108, 200, 0.42);
-      box-shadow: 0 0 0 4px rgba(20, 108, 200, 0.08);
-      transform: translateY(-1px);
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(22, 114, 101, 0.12);
     }
 
-    textarea::placeholder {
-      color: #8a9caf;
+    .starter textarea {
+      min-height: 92px;
     }
 
-    button {
-      border: none;
-      padding: 14px 20px;
-      border-radius: 999px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+    .mini-actions {
+      margin-top: 14px;
     }
 
-    button:hover {
-      transform: translateY(-1px);
-    }
-
-    .primary {
-      color: #fff;
-      background: linear-gradient(135deg, #146cc8, #1490ce);
-      box-shadow: 0 12px 24px rgba(20, 108, 200, 0.24);
-    }
-
-    .secondary {
-      color: var(--text);
-      background: rgba(255, 255, 255, 0.98);
-      border: 1px solid var(--line);
-    }
-
-    .helper-banner {
-      margin-top: 16px;
-      padding: 14px 16px;
-      border-radius: var(--radius-md);
-      border: 1px dashed rgba(20, 108, 200, 0.24);
-      background: rgba(255, 255, 255, 0.92);
-      color: #2b648f;
-      font-size: 14px;
-      line-height: 1.75;
-    }
-
-    .helper-banner.alert {
-      border-style: solid;
-      background: var(--amber-soft);
-      color: #8e5414;
-    }
-
-    .canvas-card {
-      margin-top: 24px;
-    }
-
-    .canvas-header {
+    .status {
+      min-height: 42px;
       display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
-    }
-
-    .canvas-shell {
-      position: relative;
-      min-height: 440px;
-      padding: 18px;
-      border-radius: calc(var(--radius-xl) - 6px);
+      align-items: center;
+      margin-top: 14px;
+      padding: 10px 12px;
       border: 1px solid var(--line);
-      background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(244, 249, 255, 0.96)),
-        linear-gradient(90deg, rgba(20, 108, 200, 0.03) 1px, transparent 1px),
-        linear-gradient(rgba(20, 108, 200, 0.03) 1px, transparent 1px);
-      background-size: auto, 28px 28px, 28px 28px;
-      transition: border-color 0.24s ease, box-shadow 0.24s ease, transform 0.24s ease;
-    }
-
-    .canvas-shell.active {
-      border-color: rgba(20, 108, 200, 0.34);
-      box-shadow: 0 0 0 4px rgba(20, 108, 200, 0.08), 0 18px 40px rgba(20, 108, 200, 0.12);
-      transform: translateY(-2px);
-    }
-
-    canvas {
-      width: 100%;
-      height: 400px;
-      display: block;
-    }
-
-    .canvas-tooltip {
-      position: absolute;
-      min-width: 220px;
-      max-width: 280px;
-      padding: 12px 14px;
-      border-radius: 14px;
-      background: rgba(24, 42, 58, 0.95);
-      color: #fff;
-      font-size: 13px;
-      line-height: 1.65;
-      box-shadow: 0 16px 34px rgba(20, 41, 58, 0.22);
-      pointer-events: none;
-      opacity: 0;
-      transform: translateY(4px);
-      transition: opacity 0.14s ease, transform 0.14s ease;
-      z-index: 10;
-    }
-
-    .canvas-tooltip.visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    .canvas-tooltip strong {
-      display: block;
-      margin-bottom: 6px;
-      color: #8fd7ff;
-    }
-
-    .dot {
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-    }
-
-    .dot.normal {
-      background: #8ea5b7;
-    }
-
-    .dot.warn {
-      background: var(--amber);
-    }
-
-    .dot.bad {
-      background: var(--red);
-    }
-
-    .summary {
-      margin-top: 22px;
-      padding: 18px 20px;
-    }
-
-    .summary h3 {
-      font-size: 14px;
+      border-radius: var(--radius);
       color: var(--muted);
+      background: #fff;
+      line-height: 1.55;
+      font-size: 14px;
     }
 
-    .summary p {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 700;
-      color: var(--text);
+    .status.alert {
+      color: #8e321f;
+      border-color: rgba(186, 79, 59, 0.26);
+      background: var(--coral-soft);
     }
 
-    .results {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
+    .status.success {
+      color: #0f6459;
+      border-color: rgba(22, 114, 101, 0.22);
+      background: var(--teal-soft);
+    }
+
+    .question-groups {
       margin-top: 18px;
     }
 
-    .result-card {
-      padding: 18px;
-      border-radius: var(--radius-lg);
-      border: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.92);
-      box-shadow: 0 10px 28px rgba(33, 65, 93, 0.06);
-      min-height: 180px;
+    .question-toolbar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
     }
 
-    .result-card h3 {
-      font-size: 14px;
-      color: var(--muted);
+    .question-toolbar h3 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .question-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .question-group {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+    }
+
+    .question-group h4 {
+      margin: 0 0 12px;
+      color: var(--teal);
+      font-size: 15px;
+    }
+
+    .form-actions {
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    .result-panel {
+      position: sticky;
+      top: 18px;
+    }
+
+    .result-empty {
+      min-height: 440px;
+      display: grid;
+      place-items: center;
+      padding: 34px;
+      text-align: center;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(248, 251, 250, 0.94)),
+        repeating-linear-gradient(90deg, rgba(22, 114, 101, 0.08) 0 1px, transparent 1px 28px);
+    }
+
+    .empty-mark {
+      width: 72px;
+      height: 72px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 18px;
+      border: 1px solid rgba(22, 114, 101, 0.22);
+      border-radius: 50%;
+      color: var(--teal);
+      background: var(--teal-soft);
+      font-size: 30px;
+      font-weight: 900;
     }
 
     .result-main {
-      margin-bottom: 12px;
-      font-size: 24px;
-      line-height: 1.15;
-      font-weight: 900;
-      letter-spacing: -0.03em;
+      padding: 22px;
     }
 
-    .result-list {
-      display: grid;
-      gap: 10px;
-    }
-
-    .result-item,
-    .rule-item {
-      padding: 10px 12px;
-      border-radius: 14px;
-      border: 1px solid var(--line);
-      background: rgba(247, 251, 255, 0.96);
-      color: var(--text);
-      font-weight: 700;
-    }
-
-    .detail-panel {
-      margin-top: 18px;
-      overflow: hidden;
-      border-radius: var(--radius-lg);
-    }
-
-    .detail-panel summary {
-      list-style: none;
-      padding: 16px 18px;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      font-size: 15px;
+    .layer-badge {
+      width: fit-content;
+      margin-bottom: 18px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--teal-soft);
+      color: var(--teal);
       font-weight: 900;
     }
 
-    .detail-panel summary::-webkit-details-marker {
-      display: none;
+    .layer-badge.goal {
+      color: #963724;
+      background: var(--coral-soft);
     }
 
-    .detail-panel summary::after {
-      content: "+";
+    .layer-badge.flow {
+      color: var(--gold);
+      background: var(--gold-soft);
+    }
+
+    .layer-badge.handoff {
       color: var(--blue);
-      font-size: 20px;
-      line-height: 1;
+      background: var(--blue-soft);
     }
 
-    .detail-panel[open] summary::after {
-      content: "-";
+    .layer-badge.review {
+      color: #234f7a;
+      background: #e8eef8;
+    }
+
+    .problem {
+      margin: 0;
+      color: var(--text);
+      font-size: 25px;
+      line-height: 1.45;
+      font-weight: 900;
+    }
+
+    .next-action {
+      margin-top: 20px;
+      padding: 18px;
+      border-left: 5px solid var(--teal);
+      border-radius: var(--radius);
+      background: var(--surface-warm);
+    }
+
+    .next-action span {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .next-action strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 22px;
+    }
+
+    .next-action p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .meta {
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: #fff;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .result-actions {
+      margin-top: 20px;
+    }
+
+    details {
+      border-top: 1px solid var(--line);
+      background: #fff;
+    }
+
+    summary {
+      padding: 16px 22px;
+      color: var(--ink);
+      cursor: pointer;
+      font-weight: 900;
     }
 
     .detail-body {
-      padding: 0 18px 18px;
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
+      gap: 14px;
+      padding: 0 22px 22px;
     }
 
-    .detail-card {
+    .detail-box {
       padding: 16px;
-      border-radius: var(--radius-md);
       border: 1px solid var(--line);
-      background: rgba(248, 251, 255, 0.96);
+      border-radius: var(--radius);
+      background: var(--surface-soft);
     }
 
-    .hidden {
-      display: none;
+    .detail-box h3 {
+      margin: 0 0 10px;
+      font-size: 16px;
     }
 
-    @media (max-width: 1100px) {
-      .tool-grid,
-      .results,
-      .detail-body {
-        grid-template-columns: 1fr;
-      }
+    .detail-box ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      line-height: 1.75;
     }
 
-    @media (max-width: 720px) {
+    .path-list {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .path-node {
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--muted);
+      background: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .path-node.active {
+      color: #fff;
+      background: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      z-index: 10;
+      transform: translate(-50%, 20px);
+      padding: 10px 14px;
+      border-radius: 999px;
+      color: #fff;
+      background: var(--ink);
+      box-shadow: 0 12px 24px rgba(24, 49, 43, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (max-width: 900px) {
       .page {
-        padding: 18px 14px 36px;
+        width: min(100% - 24px, 760px);
+        padding-top: 14px;
       }
 
       .hero,
-      .card,
-      .summary,
-      .detail-panel {
-        padding-left: 18px;
-        padding-right: 18px;
-        border-radius: 22px;
+      .workspace,
+      .steps {
+        grid-template-columns: 1fr;
       }
 
-      .field label {
+      .hero {
+        min-height: auto;
+        gap: 18px;
+        padding: 22px 18px;
+      }
+
+      .result-panel {
+        position: static;
+      }
+
+      .path-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .hero-actions,
+      .form-actions,
+      .result-actions,
+      .mini-actions {
+        align-items: stretch;
         flex-direction: column;
-        align-items: flex-start;
       }
 
-      .field-map {
-        white-space: normal;
+      .primary,
+      .secondary,
+      .ghost {
+        width: 100%;
       }
 
-      canvas {
-        height: 460px;
+      .problem {
+        font-size: 21px;
+      }
+
+      h1 {
+        font-size: 34px;
+      }
+
+      .subtitle {
+        font-size: 16px;
+        line-height: 1.6;
+      }
+
+      .hero-note {
+        gap: 8px;
+        padding: 14px;
+      }
+
+      .hero-note p {
+        line-height: 1.55;
+      }
+
+      .path-list {
+        grid-template-columns: 1fr;
+      }
+
+      label {
+        display: grid;
       }
     }
   </style>
 </head>
 <body>
-  <div class="page">
+  <main class="page">
     <section class="hero">
-      <div class="eyebrow">Industrial Engineering x AI</div>
-      <h1>AI 工作流诊断器</h1>
-      <p class="subtitle">这个工具用六个问题把一个模糊任务压缩成可诊断对象，再判断问题更可能出在目标、流程、验收还是复盘，而不是一上来就继续改 prompt。</p>
-      <div class="hero-actions">
-        <button class="primary" id="jumpToInputBtn" type="button">开始诊断</button>
-        <button class="secondary" id="exampleBtn" type="button">加载示例</button>
+      <div>
+        <p class="eyebrow">先诊断工作流，再考虑 prompt</p>
+        <h1>AI 工作流诊断器</h1>
+        <p class="subtitle">先定位目标、流程、验收、复盘的问题，再决定是否优化 prompt。输入一个真实任务，补全六问，系统会给出当前问题层级和下一步动作。</p>
+        <div class="hero-actions">
+          <button class="primary" id="jumpToInputBtn" type="button">开始诊断</button>
+          <button class="secondary" id="exampleBtn" type="button">加载示例</button>
+        </div>
       </div>
-      <div class="hero-tags">
-        <span class="tag">六问输入</span>
-        <span class="tag">流程定位</span>
-        <span class="tag">下一步建议</span>
-      </div>
+      <aside class="hero-note" aria-label="工具边界">
+        <strong>它不是 prompt 美化器</strong>
+        <p>如果任务目标、流程拆解或验收标准没有说清，继续调 prompt 通常只会放大返工。这个工具先帮你找最该补的一层。</p>
+      </aside>
     </section>
 
-    <div class="boundary-note">
-      它不是自动执行器，也不是 prompt 美化器。它的作用是先定位问题出在哪一段人机协作流程，再决定下一步应该补目标、补流程、补验收，还是进入执行。
-    </div>
+    <section class="steps" aria-label="使用步骤">
+      <article class="step">
+        <span>1</span>
+        <h2>描述任务</h2>
+        <p>先用一句话说明你希望 AI 参与的真实任务。</p>
+      </article>
+      <article class="step">
+        <span>2</span>
+        <h2>补全六问</h2>
+        <p>把任务、流程、分工、交接、浪费和沉淀补到可诊断状态。</p>
+      </article>
+      <article class="step">
+        <span>3</span>
+        <h2>查看结论</h2>
+        <p>优先看问题层级、关键问题和下一步建议。</p>
+      </article>
+    </section>
 
-    <div class="tool-grid">
-      <section class="card" id="inputCard">
-        <h2>补全诊断信息</h2>
-        <p class="lead">如果你现在只有一句模糊任务，可以先生成一版六问初稿；如果你已经知道流程和标准，可以直接填写下面六问，然后点击“生成诊断”。</p>
+    <section class="workspace">
+      <section class="panel input-panel" id="inputCard">
+        <div class="panel-header">
+          <h2>诊断输入</h2>
+          <p>主流程只需要先做一件事：把当前任务变成可诊断对象。</p>
+        </div>
 
-        <div class="starter-panel">
-          <div class="starter-box">
-            <h3>先输入一句真实任务</h3>
-            <p>系统会先给出一版六问骨架，帮助你把模糊任务变成可诊断对象。它只是起点，不是最终答案。</p>
+        <div class="input-body">
+          <div class="starter">
             <div class="field">
-              <label for="beginnerTask">我想让 AI 帮我做什么？</label>
-              <textarea id="beginnerTask" placeholder="例如：我想做一个求职管理工具，先帮助用户整理岗位、简历和投递跟进。"></textarea>
+              <label for="beginnerTask">一句话任务输入 <small>先从这里开始</small></label>
+              <textarea id="beginnerTask" placeholder="例如：我想做一个求职管理工具，帮助用户整理岗位、简历和投递跟进。"></textarea>
             </div>
-            <div class="action-row">
+            <div class="mini-actions">
               <button class="primary" id="generateFlowBtn" type="button">生成六问初稿</button>
+              <button class="ghost" id="showQuestionsBtn" type="button">跳过初稿，直接填六问</button>
             </div>
           </div>
+
+          <div class="status" id="guideBanner">先输入一句真实任务，生成六问初稿后再修正细节。</div>
+
+          <div class="question-groups" id="questionGroups" hidden>
+            <div class="question-toolbar">
+              <div>
+                <h3>六问诊断输入</h3>
+                <p class="hint">默认按 3 组组织，减少一次性展开的压力。</p>
+              </div>
+            </div>
+
+            <div class="question-grid">
+              <article class="question-group">
+                <h4>目标与流程</h4>
+                <div class="field">
+                  <label for="task">1. 任务是什么？ <small>目标、对象、范围</small></label>
+                  <textarea id="task" placeholder="例如：先做一个面向求职者的最小工具，帮助用户整理岗位、简历和投递跟进。"></textarea>
+                </div>
+                <div class="field">
+                  <label for="flow">2. 流程如何拆？ <small>步骤链路</small></label>
+                  <textarea id="flow" placeholder="例如：明确目标 -> 准备资料 -> 拆子任务 -> AI 生成初稿 -> 人工判断 -> 修正复盘。"></textarea>
+                </div>
+              </article>
+
+              <article class="question-group">
+                <h4>分工与验收</h4>
+                <div class="field">
+                  <label for="roles">3. 每一步谁做？ <small>人机边界</small></label>
+                  <textarea id="roles" placeholder="例如：我负责目标、判断和验收；AI 负责整理信息、生成初稿和给出备选方案。"></textarea>
+                </div>
+                <div class="field">
+                  <label for="handoff">4. 交接标准是什么？ <small>输入、输出、通过标准</small></label>
+                  <textarea id="handoff" placeholder="例如：输入前要有目标用户、约束和阶段；输出后至少要有功能清单、字段表和通过标准。"></textarea>
+                </div>
+              </article>
+
+              <article class="question-group">
+                <h4>浪费与沉淀</h4>
+                <div class="field">
+                  <label for="waste">5. 哪里有浪费？ <small>返工、空转、上下文污染</small></label>
+                  <textarea id="waste" placeholder="例如：一上来就让 AI 做完整产品、反复返工、来回补上下文、结果总是漂移。"></textarea>
+                </div>
+                <div class="field">
+                  <label for="standardize">6. 如何标准化？ <small>模板、清单、SOP</small></label>
+                  <textarea id="standardize" placeholder="例如：沉淀需求澄清清单、功能拆解模板、验收检查表和复盘记录。"></textarea>
+                </div>
+              </article>
+            </div>
+
+            <div class="form-actions">
+              <button class="primary" id="diagnoseBtn" type="button">生成诊断</button>
+              <button class="secondary" id="resetBtn" type="button">清空输入</button>
+            </div>
+
+            <div class="status alert" id="diagnosisSource" hidden></div>
+          </div>
         </div>
-
-        <div class="helper-banner" id="guideBanner">如果当前任务还很模糊，先用上面的输入框生成六问初稿；如果你已经清楚自己的任务，也可以直接填写下面六问。</div>
-
-        <div class="section-block">
-          <h3>六问诊断输入</h3>
-          <p>这六问会被映射到下方的固定流程链路，用来定位问题更可能出在哪个节点。</p>
-
-          <div class="field">
-            <label for="task">1. 任务是什么？<span class="field-map">映射：任务定义</span></label>
-            <textarea id="task" placeholder="例如：先做一个面向求职者的最小工具，帮助用户整理岗位、简历和投递跟进。"></textarea>
-          </div>
-
-          <div class="field">
-            <label for="flow">2. 流程如何拆？<span class="field-map">映射：流程拆解</span></label>
-            <textarea id="flow" placeholder="例如：明确目标 -> 准备资料 -> 拆子任务 -> AI 生成初稿 -> 人工判断 -> 修正复盘。"></textarea>
-          </div>
-
-          <div class="field">
-            <label for="roles">3. 每一步谁做？<span class="field-map">映射：人机分工</span></label>
-            <textarea id="roles" placeholder="例如：我负责目标、判断和验收；AI 负责整理信息、生成初稿和给出备选方案。"></textarea>
-          </div>
-
-          <div class="field">
-            <label for="handoff">4. 交接标准是什么？<span class="field-map">映射：输入/输出/验收</span></label>
-            <textarea id="handoff" placeholder="例如：输入前要有目标用户、约束和阶段；输出后至少要有功能清单、字段表和通过标准。"></textarea>
-          </div>
-
-          <div class="field">
-            <label for="waste">5. 哪里有浪费？<span class="field-map">映射：返工/空转/污染</span></label>
-            <textarea id="waste" placeholder="例如：一上来就让 AI 做完整产品、反复返工、来回补上下文、结果总是漂移。"></textarea>
-          </div>
-
-          <div class="field">
-            <label for="standardize">6. 如何标准化？<span class="field-map">映射：复盘沉淀</span></label>
-            <textarea id="standardize" placeholder="例如：沉淀需求澄清清单、功能拆解模板、验收检查表和复盘记录。"></textarea>
-          </div>
-        </div>
-
-        <div class="action-row" style="margin-top: 18px;">
-          <button class="primary" id="diagnoseBtn" type="button">生成诊断</button>
-          <button class="secondary" id="resetBtn" type="button">清空输入</button>
-        </div>
-
-        <div id="diagnosisSource" class="helper-banner hidden"></div>
       </section>
 
-      <section class="card">
-        <div class="canvas-header">
+      <section class="panel result-panel" aria-live="polite">
+        <div class="result-empty" id="emptyState">
           <div>
-            <h2>问题定位图</h2>
-            <p class="lead">系统会把你的六问映射到这条固定的人机协作链路，并高亮更可能出问题的节点。</p>
+            <div class="empty-mark">?</div>
+            <h2>诊断结果会在这里生成</h2>
+            <p>先完成左侧输入。生成后会优先显示当前问题层级、关键问题和下一步建议。</p>
           </div>
-          <div class="canvas-badge" id="canvasBadge">等待诊断</div>
         </div>
 
-        <div class="canvas-shell" id="canvasShell">
-          <canvas id="flowCanvas" width="1040" height="400" aria-label="AI 工作流诊断图"></canvas>
-          <div class="canvas-tooltip" id="canvasTooltip" aria-hidden="true"></div>
-        </div>
-
-        <div class="legend" style="margin-top: 14px;">
-          <span class="legend-item"><span class="dot normal"></span>普通节点</span>
-          <span class="legend-item"><span class="dot warn"></span>关注节点</span>
-          <span class="legend-item"><span class="dot bad"></span>高风险节点</span>
-        </div>
-
-        <section class="summary" id="summaryBox">
-          <h3>诊断结论</h3>
-          <p>当前还没有诊断结果。先补全六问，再点击“生成诊断”。</p>
-        </section>
-
-        <section class="results">
-          <article class="result-card">
-            <h3>当前问题层级</h3>
-            <div class="result-main" id="layerMain">待诊断</div>
-            <div class="pill-row" id="layerTags">
-              <span class="pill ready">等待输入</span>
+        <div id="resultState" hidden>
+          <div class="result-main">
+            <div class="layer-badge" id="layerBadge">待诊断</div>
+            <p class="problem" id="problemText">等待诊断结果。</p>
+            <div class="next-action">
+              <span>下一步动作</span>
+              <strong id="nextActionText">待生成</strong>
+              <p id="nextDetailText">生成诊断后显示下一步建议。</p>
             </div>
-          </article>
-
-          <article class="result-card">
-            <h3>关键风险点</h3>
-            <div class="result-list" id="riskList">
-              <div class="result-item">暂无关键问题</div>
+            <div class="meta-row">
+              <span class="meta" id="confidenceText">置信度：-</span>
+              <span class="meta" id="sourceText">来源：-</span>
             </div>
-          </article>
-
-          <article class="result-card">
-            <h3>下一步建议</h3>
-            <div class="result-main" id="nextStepMain">待生成</div>
-            <p id="nextStepNote">生成诊断后，这里会明确告诉你下一步是先补目标、先拆流程、先补验收，还是可以进入执行。</p>
-          </article>
-        </section>
-
-        <details class="detail-panel">
-          <summary>查看详细依据</summary>
-          <div class="detail-body">
-            <div class="detail-card">
-              <h4>本次诊断做了什么</h4>
-              <div class="result-list" id="actionList">
-                <div class="result-item">等待诊断动作</div>
-              </div>
-            </div>
-            <div class="detail-card">
-              <h4>系统边界提醒</h4>
-              <div class="result-list" id="ruleList">
-                <div class="rule-item">这是一个先定位问题层级的诊断工具，不是自动执行器。</div>
-              </div>
+            <div class="result-actions">
+              <button class="primary" id="copyReportBtn" type="button">复制诊断报告</button>
             </div>
           </div>
-        </details>
+
+          <details>
+            <summary>查看诊断依据</summary>
+            <div class="detail-body">
+              <div class="detail-box">
+                <h3>为什么这样判断？</h3>
+                <ul id="reasoningList"></ul>
+              </div>
+              <div class="detail-box">
+                <h3>查看诊断路径</h3>
+                <p class="hint">方法论内容已降级为辅助说明，只用于理解系统如何定位问题层级。</p>
+                <div class="path-list" id="pathList"></div>
+              </div>
+              <div class="detail-box">
+                <h3>查看系统边界</h3>
+                <ul id="boundaryList"></ul>
+              </div>
+            </div>
+          </details>
+        </div>
       </section>
-    </div>
-  </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">已复制诊断报告</div>
 
   <script>
     const fields = {
@@ -737,19 +843,24 @@
 
     const beginnerTask = document.getElementById("beginnerTask");
     const guideBanner = document.getElementById("guideBanner");
-    const summaryBox = document.getElementById("summaryBox");
-    const layerMain = document.getElementById("layerMain");
-    const layerTags = document.getElementById("layerTags");
-    const riskList = document.getElementById("riskList");
-    const nextStepMain = document.getElementById("nextStepMain");
-    const nextStepNote = document.getElementById("nextStepNote");
-    const ruleList = document.getElementById("ruleList");
-    const actionList = document.getElementById("actionList");
-    const canvasBadge = document.getElementById("canvasBadge");
-    const canvasShell = document.getElementById("canvasShell");
-    const canvas = document.getElementById("flowCanvas");
-    const ctx = canvas.getContext("2d");
-    const canvasTooltip = document.getElementById("canvasTooltip");
+    const questionGroups = document.getElementById("questionGroups");
+    const diagnosisSource = document.getElementById("diagnosisSource");
+    const emptyState = document.getElementById("emptyState");
+    const resultState = document.getElementById("resultState");
+    const layerBadge = document.getElementById("layerBadge");
+    const problemText = document.getElementById("problemText");
+    const nextActionText = document.getElementById("nextActionText");
+    const nextDetailText = document.getElementById("nextDetailText");
+    const confidenceText = document.getElementById("confidenceText");
+    const sourceText = document.getElementById("sourceText");
+    const reasoningList = document.getElementById("reasoningList");
+    const boundaryList = document.getElementById("boundaryList");
+    const pathList = document.getElementById("pathList");
+    const diagnoseBtn = document.getElementById("diagnoseBtn");
+    const toast = document.getElementById("toast");
+
+    let lastDiagnosis = null;
+    let toastTimer = null;
 
     const starterTemplates = {
       jobApp: {
@@ -778,18 +889,13 @@
       }
     };
 
-    const nodes = [
-      { key: "goal", title: "任务定义", desc: "要做什么，做到什么程度", x: 70, y: 70, w: 144, h: 74 },
-      { key: "context", title: "上下文准备", desc: "资料、约束、输入条件", x: 250, y: 70, w: 144, h: 74 },
-      { key: "prompt", title: "指令输入", desc: "把任务转成 AI 请求", x: 430, y: 70, w: 144, h: 74 },
-      { key: "output", title: "AI 输出", desc: "形成中间结果或草案", x: 610, y: 70, w: 144, h: 74 },
-      { key: "judgment", title: "人工判断", desc: "是否通过，是否进入下一步", x: 790, y: 70, w: 170, h: 74 },
-      { key: "review", title: "修正复盘", desc: "改错、收敛、沉淀资产", x: 430, y: 240, w: 170, h: 78 }
+    const pathNodes = [
+      { layer: "目标层", label: "目标" },
+      { layer: "流程层", label: "流程" },
+      { layer: "验收层", label: "验收" },
+      { layer: "复盘层", label: "复盘" },
+      { layer: "可进入执行", label: "执行" }
     ];
-
-    const baseStatus = Object.fromEntries(nodes.map(node => [node.key, "normal"]));
-    let currentNodeReasons = Object.fromEntries(nodes.map(node => [node.key, []]));
-    let renderedNodes = nodes.map(node => ({ ...node }));
 
     function textLength(text) {
       return (text || "").replace(/\s+/g, "").length;
@@ -803,36 +909,29 @@
       return words.some(word => text.includes(word));
     }
 
-    function createTag(text, type = "ready") {
-      const span = document.createElement("span");
-      span.className = `pill ${type}`;
-      span.textContent = text;
-      return span;
+    function hasPattern(text, pattern) {
+      return pattern.test(text || "");
     }
 
-    function createResultItem(text) {
-      const div = document.createElement("div");
-      div.className = "result-item";
-      div.textContent = text;
-      return div;
+    function getValues() {
+      return {
+        task: fields.task.value.trim(),
+        flow: fields.flow.value.trim(),
+        roles: fields.roles.value.trim(),
+        handoff: fields.handoff.value.trim(),
+        waste: fields.waste.value.trim(),
+        standardize: fields.standardize.value.trim()
+      };
     }
 
-    function createRuleItem(text) {
-      const div = document.createElement("div");
-      div.className = "rule-item";
-      div.textContent = text;
-      return div;
+    function setStatus(message, type = "") {
+      guideBanner.className = "status";
+      if (type) guideBanner.classList.add(type);
+      guideBanner.textContent = message;
     }
 
-    function setChildren(target, items) {
-      target.replaceChildren(...items);
-    }
-
-    function getTagType(layer) {
-      if (layer === "目标层") return "goal";
-      if (layer === "复盘层") return "review";
-      if (layer === "可进入执行") return "ready";
-      return "flow";
+    function showQuestionGroups() {
+      questionGroups.hidden = false;
     }
 
     function detectStarterTemplate(text) {
@@ -844,311 +943,90 @@
     }
 
     function fillFromStarter(text) {
-      const key = detectStarterTemplate(text);
-      const template = starterTemplates[key];
-
+      const template = starterTemplates[detectStarterTemplate(text)];
       beginnerTask.value = text;
-      fields.task.value = template.task;
-      fields.flow.value = template.flow;
-      fields.roles.value = template.roles;
-      fields.handoff.value = template.handoff;
-      fields.waste.value = template.waste;
-      fields.standardize.value = template.standardize;
-
-      guideBanner.classList.remove("alert");
-      guideBanner.textContent = "已生成一版六问初稿。请重点修改目标对象、边界、交接标准和浪费描述，再点击“生成诊断”。";
-      document.getElementById("inputCard").scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-
-    function getNodeColor(status) {
-      if (status === "danger") {
-        return { fill: "#ffe4ea", stroke: "#d34c60", glow: "rgba(211, 76, 96, 0.16)", text: "#942d3d" };
-      }
-      if (status === "warn") {
-        return { fill: "#fff3de", stroke: "#cf8618", glow: "rgba(207, 134, 24, 0.16)", text: "#985d13" };
-      }
-      return { fill: "#f7fbff", stroke: "#bfd1e2", glow: "rgba(20, 108, 200, 0.06)", text: "#17304a" };
-    }
-
-    function roundRectPath(context, x, y, w, h, r) {
-      context.beginPath();
-      context.moveTo(x + r, y);
-      context.lineTo(x + w - r, y);
-      context.quadraticCurveTo(x + w, y, x + w, y + r);
-      context.lineTo(x + w, y + h - r);
-      context.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-      context.lineTo(x + r, y + h);
-      context.quadraticCurveTo(x, y + h, x, y + h - r);
-      context.lineTo(x, y + r);
-      context.quadraticCurveTo(x, y, x + r, y);
-      context.closePath();
-    }
-
-    function drawArrow(fromX, fromY, toX, toY) {
-      ctx.save();
-      ctx.strokeStyle = "rgba(117, 142, 164, 0.82)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(fromX, fromY);
-      ctx.lineTo(toX, toY);
-      ctx.stroke();
-
-      const angle = Math.atan2(toY - fromY, toX - fromX);
-      ctx.fillStyle = "rgba(117, 142, 164, 0.82)";
-      ctx.beginPath();
-      ctx.moveTo(toX, toY);
-      ctx.lineTo(toX - 10 * Math.cos(angle - Math.PI / 6), toY - 10 * Math.sin(angle - Math.PI / 6));
-      ctx.lineTo(toX - 10 * Math.cos(angle + Math.PI / 6), toY - 10 * Math.sin(angle + Math.PI / 6));
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-
-    function wrapText(context, text, x, y, maxWidth, lineHeight) {
-      let line = "";
-      let currentY = y;
-      const chars = text.split("");
-
-      chars.forEach(char => {
-        const testLine = line + char;
-        if (context.measureText(testLine).width > maxWidth && line) {
-          context.fillText(line, x, currentY);
-          line = char;
-          currentY += lineHeight;
-        } else {
-          line = testLine;
-        }
+      Object.entries(template).forEach(([key, value]) => {
+        fields[key].value = value;
       });
+      showQuestionGroups();
+      hideFallbackIndicator();
+      setStatus("已生成六问初稿。请快速修正不准确的地方，然后生成诊断。", "success");
+      questionGroups.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
 
-      if (line) {
-        context.fillText(line, x, currentY);
+    function generateStarterFlow() {
+      const raw = beginnerTask.value.trim();
+      if (!raw) {
+        setStatus("请先输入一句真实任务，再生成六问初稿。", "alert");
+        return;
       }
+      fillFromStarter(raw);
     }
 
-    function getCanvasMetrics() {
-      const rect = canvas.getBoundingClientRect();
-      const viewWidth = rect.width || 1040;
-      const viewHeight = rect.height || 400;
-      return {
-        viewWidth,
-        viewHeight,
-        sx: viewWidth / 1040,
-        sy: viewHeight / 400
-      };
+    function fillExample() {
+      beginnerTask.value = "写一份行业研究初稿";
+      fillFromStarter(beginnerTask.value);
+      setStatus("已加载研究示例。你可以直接生成诊断，也可以先修改六问。", "success");
     }
 
-    function drawDiagram(statusMap) {
-      const { viewWidth, viewHeight, sx, sy } = getCanvasMetrics();
-      renderedNodes = nodes.map(node => ({
-        ...node,
-        x: node.x * sx,
-        y: node.y * sy,
-        w: node.w * sx,
-        h: node.h * sy
+    function getLayerClass(layer) {
+      if (layer === "目标层") return "goal";
+      if (layer === "流程层") return "flow";
+      if (layer === "验收层") return "handoff";
+      if (layer === "复盘层") return "review";
+      return "";
+    }
+
+    function renderList(target, items) {
+      const cleanItems = (items || []).filter(Boolean);
+      target.replaceChildren(...cleanItems.map(item => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        return li;
       }));
-
-      ctx.clearRect(0, 0, viewWidth, viewHeight);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.56)";
-      ctx.fillRect(0, 0, viewWidth, viewHeight);
-
-      drawArrow(214 * sx, 107 * sy, 250 * sx, 107 * sy);
-      drawArrow(394 * sx, 107 * sy, 430 * sx, 107 * sy);
-      drawArrow(574 * sx, 107 * sy, 610 * sx, 107 * sy);
-      drawArrow(754 * sx, 107 * sy, 790 * sx, 107 * sy);
-      drawArrow(875 * sx, 144 * sy, 600 * sx, 240 * sy);
-      drawArrow(430 * sx, 278 * sy, 214 * sx, 144 * sy);
-
-      renderedNodes.forEach(node => {
-        const color = getNodeColor(statusMap[node.key]);
-        ctx.save();
-        ctx.shadowColor = color.glow;
-        ctx.shadowBlur = 18;
-        roundRectPath(ctx, node.x, node.y, node.w, node.h, 18);
-        ctx.fillStyle = color.fill;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = color.stroke;
-        ctx.lineWidth = statusMap[node.key] === "danger" ? 3 : 2;
-        ctx.stroke();
-
-        ctx.fillStyle = color.text;
-        ctx.font = "800 16px 'Segoe UI', 'PingFang SC', sans-serif";
-        ctx.fillText(node.title, node.x + 16, node.y + 28);
-        ctx.fillStyle = "#567187";
-        ctx.font = "13px 'Segoe UI', 'PingFang SC', sans-serif";
-        wrapText(ctx, node.desc, node.x + 16, node.y + 52, node.w - 28, 18);
-        ctx.restore();
-      });
     }
 
-    function resizeCanvasForDpi() {
-      const ratio = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
-      const width = rect.width || 1040;
-      const height = rect.height || 400;
-      canvas.width = Math.round(width * ratio);
-      canvas.height = Math.round(height * ratio);
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      drawDiagram(baseStatus);
-    }
-
-    function showCanvasTooltip(nodeKey, clientX, clientY) {
-      const node = renderedNodes.find(item => item.key === nodeKey);
-      if (!node) return;
-
-      const reasons = currentNodeReasons[nodeKey] || [];
-      canvasTooltip.innerHTML = `<strong>${node.title}</strong>${reasons.length ? reasons.join("<br>") : node.desc}`;
-      canvasTooltip.classList.add("visible");
-      canvasTooltip.setAttribute("aria-hidden", "false");
-
-      const shellRect = canvasShell.getBoundingClientRect();
-      const tooltipRect = canvasTooltip.getBoundingClientRect();
-      let left = clientX - shellRect.left + 14;
-      let top = clientY - shellRect.top + 14;
-
-      if (left + tooltipRect.width > shellRect.width - 8) {
-        left = shellRect.width - tooltipRect.width - 8;
-      }
-      if (top + tooltipRect.height > shellRect.height - 8) {
-        top = top - tooltipRect.height - 28;
-      }
-      if (left < 8) left = 8;
-      if (top < 8) top = 8;
-
-      canvasTooltip.style.left = `${left}px`;
-      canvasTooltip.style.top = `${top}px`;
-    }
-
-    function hideCanvasTooltip() {
-      canvasTooltip.classList.remove("visible");
-      canvasTooltip.setAttribute("aria-hidden", "true");
-    }
-
-    function getHoveredNode(event) {
-      const rect = canvas.getBoundingClientRect();
-      const x = event.clientX - rect.left;
-      const y = event.clientY - rect.top;
-
-      return renderedNodes.find(node => (
-        x >= node.x &&
-        x <= node.x + node.w &&
-        y >= node.y &&
-        y <= node.y + node.h
-      ));
-    }
-
-    function flashCanvasHighlight() {
-      canvasShell.classList.remove("active");
-      void canvasShell.offsetWidth;
-      canvasShell.classList.add("active");
-    }
-
-    function resetDiagnosisState() {
-      layerMain.textContent = "待诊断";
-      setChildren(layerTags, [createTag("等待输入", "ready")]);
-      setChildren(riskList, [createResultItem("暂无关键问题")]);
-      nextStepMain.textContent = "待生成";
-      nextStepNote.textContent = "生成诊断后，这里会明确告诉你下一步是先补目标、先拆流程、先补验收，还是可以进入执行。";
-      setChildren(actionList, [createResultItem("等待诊断动作")]);
-      setChildren(ruleList, [createRuleItem("这是一个先定位问题层级的诊断工具，不是自动执行器。")]);
-      summaryBox.innerHTML = "<h3>诊断结论</h3><p>当前还没有诊断结果。先补全六问，再点击“生成诊断”。</p>";
-      canvasBadge.textContent = "等待诊断";
-      canvasShell.classList.remove("active");
-      hideCanvasTooltip();
-      currentNodeReasons = Object.fromEntries(nodes.map(node => [node.key, []]));
-      drawDiagram(baseStatus);
+    function renderPath(layer) {
+      pathList.replaceChildren(...pathNodes.map(node => {
+        const div = document.createElement("div");
+        div.className = node.layer === layer ? "path-node active" : "path-node";
+        div.textContent = node.label;
+        return div;
+      }));
     }
 
     function showFallbackIndicator(message) {
-      const el = document.getElementById("diagnosisSource");
-      el.classList.remove("hidden");
-      el.classList.add("alert");
-      el.textContent = message || "当前为规则回退结果，说明 AI 诊断未成功返回。";
+      diagnosisSource.hidden = false;
+      diagnosisSource.textContent = message || "当前使用本地规则兜底，说明 AI 诊断没有成功返回。";
     }
 
     function hideFallbackIndicator() {
-      const el = document.getElementById("diagnosisSource");
-      el.classList.add("hidden");
-      el.classList.remove("alert");
-      el.textContent = "";
-    }
-
-    function showErrorIndicator(message) {
-      resetDiagnosisState();
-      showFallbackIndicator(message);
+      diagnosisSource.hidden = true;
+      diagnosisSource.textContent = "";
     }
 
     function renderDiagnosisResult(data) {
-      const status = { ...baseStatus };
-      const reasons = Object.fromEntries(nodes.map(node => [node.key, []]));
+      lastDiagnosis = { ...data, inputs: getValues() };
 
-      if (data.layer === "目标层") {
-        status.goal = "danger";
-        status.context = "warn";
-        reasons.goal.push("任务目标、对象或范围仍不够清楚。");
-        reasons.context.push("目标不清会直接影响后面的输入准备。");
-      } else if (data.layer === "流程层") {
-        status.goal = "warn";
-        status.prompt = "warn";
-        status.output = "warn";
-        reasons.goal.push("目标大体清楚，但还没有拆成稳定步骤。");
-        reasons.prompt.push("任务没有拆开时，AI 输入很难稳定。");
-        reasons.output.push("没有明确步骤链，输出容易飘。");
-      } else if (data.layer === "验收层") {
-        status.context = "warn";
-        status.judgment = "danger";
-        reasons.context.push("输入条件和交接标准还不够明确。");
-        reasons.judgment.push("没有稳定验收点，结果是否可用难以判断。");
-      } else if (data.layer === "复盘层") {
-        status.review = "danger";
-        status.judgment = "warn";
-        reasons.review.push("流程存在返工风险，但缺少稳定的沉淀机制。");
-        reasons.judgment.push("没有把有效做法沉淀下来，后面还会重复踩坑。");
-      } else if (data.layer === "可进入执行") {
-        reasons.goal.push("任务目标已经基本清楚。");
-        reasons.review.push("流程已具备进入执行的最低完整度。");
-      }
+      emptyState.hidden = true;
+      resultState.hidden = false;
+      layerBadge.textContent = data.layer || "待诊断";
+      layerBadge.className = `layer-badge ${getLayerClass(data.layer)}`;
+      problemText.textContent = data.problem || "暂未生成关键问题。";
+      nextActionText.textContent = data.next_action || "待生成";
+      nextDetailText.textContent = data.next_detail || "暂无下一步详情。";
+      confidenceText.textContent = `置信度：${data.confidence || "中"}`;
+      sourceText.textContent = `来源：${data.source === "ai" ? "AI 诊断" : "规则回退"}`;
 
-      currentNodeReasons = reasons;
-      drawDiagram(status);
-      flashCanvasHighlight();
-      canvasBadge.textContent = data.source === "ai" ? "AI 诊断完成" : "规则诊断完成";
-
-      layerMain.textContent = data.layer;
-      setChildren(layerTags, [createTag(data.layer, getTagType(data.layer))]);
-
-      const riskItems = [data.problem];
-      if (Array.isArray(data.reasoning)) {
-        data.reasoning.forEach(item => {
-          if (item && !riskItems.includes(item)) {
-            riskItems.push(item);
-          }
-        });
-      }
-      setChildren(riskList, riskItems.map(createResultItem));
-
-      nextStepMain.textContent = data.next_action || "待生成";
-      nextStepNote.textContent = data.next_detail || "等待下一步建议。";
-
-      const detailItems = [
-        `诊断来源：${data.source === "ai" ? "AI 诊断" : "规则回退"}`,
-        `当前层级：${data.layer}`,
-        `置信度：${data.confidence || "中"}`
-      ];
-      if (Array.isArray(data.reasoning) && data.reasoning.length) {
-        data.reasoning.forEach(item => detailItems.push(item));
-      }
-      setChildren(actionList, detailItems.map(createResultItem));
-
-      const ruleItems = [
-        "系统会优先判断目标、流程、验收和复盘问题，而不是默认把问题推给 prompt。",
-        data.source === "ai"
-          ? "当前结果来自 AI 诊断路径，但仍应被理解为下一步建议，而不是最终决策。"
-          : "当前结果来自规则回退路径，说明系统在无 AI 或 AI 失败时仍保持最小可用。"
-      ];
-      setChildren(ruleList, ruleItems.map(createRuleItem));
-
-      summaryBox.innerHTML = `<h3>诊断结论</h3><p>${data.problem} 当前建议是“${data.next_action}”。请先按这个方向修正流程，再决定是否继续优化 prompt。</p>`;
+      renderList(reasoningList, Array.isArray(data.reasoning) && data.reasoning.length
+        ? data.reasoning
+        : ["系统根据六问完整度和关键字段判断当前最优先的问题层级。"]);
+      renderPath(data.layer);
+      renderList(boundaryList, [
+        "这是一个问题层级诊断工具，不是自动执行器。",
+        "结果用于决定下一步补目标、补流程、补验收或补复盘，不直接替代人工判断。",
+        data.fallback_used ? "本次结果包含规则兜底，应优先用于快速定位。" : "本次结果来自 AI 诊断路径。"
+      ]);
 
       if (data.source === "ai" && data.fallback_used === false) {
         hideFallbackIndicator();
@@ -1156,7 +1034,7 @@
         showFallbackIndicator();
       }
 
-      canvasShell.scrollIntoView({ behavior: "smooth", block: "start" });
+      resultState.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     function localFallbackDiagnose(values) {
@@ -1166,6 +1044,8 @@
       const handoffLen = textLength(values.handoff);
       const standardizeLen = textLength(values.standardize);
       const wasteText = values.waste || "";
+      const rolesText = values.roles || "";
+      const roleContext = [values.flow, values.roles, values.handoff].join("\n");
 
       const vaguePatterns = ["做个东西", "搞个东西", "帮我分析", "做项目", "做个工具", "做个软件", "搞个项目", "弄个软件", "弄个系统"];
       const objectWords = ["给", "面向", "产品经理", "求职者", "运营", "老师", "学生", "开发者", "设计师", "团队"];
@@ -1177,6 +1057,13 @@
       const hasFlowChain = /(?:->|先|再|然后|最后)/.test(values.flow);
       const hasHandoffTerms = /(?:输入|输出|标准|验收|至少)/.test(values.handoff);
       const hasWasteLoop = /(?:返工|反复|重复|来回)/.test(wasteText);
+      const hasHumanDecisionSignal = hasPattern(rolesText, /(?:我|人|人工|HR|运营|开发|同事|用人经理|主管|负责人|老师|老板).*(?:判断|筛选|验收|决定|确认|复核|拍板|审核|检查|最终|最后修改)|(?:判断|筛选|验收|决定|确认|复核|拍板|审核|检查|最终|最后修改).{0,8}(?:我来|人工|人负责|HR|运营|开发|同事|用人经理|主管|负责人)|(?:人工复核|最终决策)/i);
+      const hasAiExecutionSignal = hasPattern(rolesText, /AI.*(?:生成|整理|分析|输出初稿|提供备选|起草|归类|摘要|初筛|标记)/i);
+      const hasWrongAiDelegation = hasPattern(rolesText, /(?:AI.{0,4}(?:决定|判断哪个最好|直接给最终方案|全权完成|直接做完)|交给\s*AI\s*判断|让\s*AI\s*定)/i);
+      const hasVagueRoleSignal = hasPattern(rolesText, /(?:一起做|配合完成|AI\s*帮我弄|我再看看|AI\s*负责大部分|大部分交给\s*AI|AI\s*帮我做)/i);
+      const hasMissingHumanReview = hasPattern(roleContext, /(?:没有|没).{0,8}(?:人|人工|谁|专门).{0,8}(?:判断|复核|确认|检查)|(?:无人|没人).{0,6}(?:判断|复核|确认|检查)/i);
+      const hasMissingOutputAcceptance = hasPattern(roleContext, /(?:AI.*(?:输出|生成|初稿).{0,20}(?:没有|没|没人|无人).{0,8}(?:验收|判断.*能用|检查.*能用|通过|不通过)|(?:没有|没|没人|无人).{0,8}(?:验收|判断.*能用|检查.*能用|通过|不通过))/i);
+      const hasRoleBoundaryProblem = hasWrongAiDelegation || hasVagueRoleSignal || hasMissingHumanReview || (hasAiExecutionSignal && !hasHumanDecisionSignal);
 
       if (taskLen < 10 || isVague || (taskLen < 16 && !hasTargetInfo)) {
         return {
@@ -1185,6 +1072,34 @@
           next_action: "先补目标",
           next_detail: "先补清这个任务给谁用、解决什么问题、这一轮做到什么程度。",
           reasoning: ["任务定义过泛", "目标对象或范围不清"],
+          confidence: "低",
+          source: "rule",
+          fallback_used: true
+        };
+      }
+
+      if (hasMissingOutputAcceptance) {
+        return {
+          layer: "验收层",
+          problem: "AI 输出后的验收责任不清，目前没有明确说谁判断结果是否能用。",
+          next_action: "先补验收",
+          next_detail: "先补清 AI 输出后由谁验收、按什么标准判断通过，以及不通过时由谁处理。",
+          reasoning: ["AI 输出后缺少人工验收节点", "当前为规则回退结果"],
+          confidence: "低",
+          source: "rule",
+          fallback_used: true
+        };
+      }
+
+      if (hasWrongAiDelegation || hasRoleBoundaryProblem) {
+        return {
+          layer: "流程层",
+          problem: hasWrongAiDelegation
+            ? "人机分工不清，存在把人工判断、取舍或最终决策责任错误外包给 AI 的风险。"
+            : "人机分工不清，流程里缺少明确的人工判断或复核节点。",
+          next_action: "先拆分工",
+          next_detail: "把任务拆成 4 到 6 步，标明哪些步骤由 AI 生成、整理或提供备选，哪些步骤必须由人负责判断、验收和最终决策。",
+          reasoning: [hasWrongAiDelegation ? "人工判断责任被错误外包给 AI" : "缺少清晰的人工判断节点", "当前为规则回退结果"],
           confidence: "低",
           source: "rule",
           fallback_used: true
@@ -1243,14 +1158,17 @@
     }
 
     async function diagnoseWithApi() {
-      const values = {
-        task: fields.task.value.trim(),
-        flow: fields.flow.value.trim(),
-        roles: fields.roles.value.trim(),
-        handoff: fields.handoff.value.trim(),
-        waste: fields.waste.value.trim(),
-        standardize: fields.standardize.value.trim()
-      };
+      const values = getValues();
+      if (!values.task || !values.flow || !values.roles || !values.handoff) {
+        showQuestionGroups();
+        hideFallbackIndicator();
+        setStatus("请先补全任务、流程、分工和交接标准，再生成诊断。", "alert");
+        return;
+      }
+
+      diagnoseBtn.disabled = true;
+      diagnoseBtn.textContent = "诊断中...";
+      hideFallbackIndicator();
 
       try {
         const resp = await fetch("/api/diagnose", {
@@ -1266,15 +1184,93 @@
         }
 
         if (json && json.ok === false && json.error) {
-          showErrorIndicator(json.error.message);
+          showFallbackIndicator(json.error.message || "诊断失败，请检查六问是否完整。");
           return;
         }
       } catch (err) {
         console.warn("API diagnose failed, falling back to local rules:", err.message);
+        renderDiagnosisResult(localFallbackDiagnose(values));
+        showFallbackIndicator("接口暂时不可用，已使用本地规则生成兜底诊断。");
+      } finally {
+        diagnoseBtn.disabled = false;
+        diagnoseBtn.textContent = "生成诊断";
+      }
+    }
+
+    function buildReport() {
+      if (!lastDiagnosis) return "";
+      const data = lastDiagnosis;
+      const inputs = data.inputs || {};
+      const reasoning = Array.isArray(data.reasoning) && data.reasoning.length
+        ? data.reasoning.map(item => `- ${item}`).join("\n")
+        : "- 暂无详细依据";
+
+      return [
+        "# AI 工作流诊断报告",
+        "",
+        `## 当前问题层级`,
+        data.layer || "待诊断",
+        "",
+        "## 关键问题",
+        data.problem || "暂无关键问题",
+        "",
+        "## 下一步建议",
+        `**${data.next_action || "待生成"}**`,
+        "",
+        data.next_detail || "暂无下一步详情",
+        "",
+        "## 诊断依据",
+        reasoning,
+        "",
+        "## 诊断来源",
+        `- 来源：${data.source === "ai" ? "AI 诊断" : "规则回退"}`,
+        `- 置信度：${data.confidence || "中"}`,
+        `- 是否使用兜底：${data.fallback_used ? "是" : "否"}`,
+        "",
+        "## 六问输入摘要",
+        `- task：${inputs.task || "未填写"}`,
+        `- flow：${inputs.flow || "未填写"}`,
+        `- roles：${inputs.roles || "未填写"}`,
+        `- handoff：${inputs.handoff || "未填写"}`,
+        `- waste：${inputs.waste || "未填写"}`,
+        `- standardize：${inputs.standardize || "未填写"}`
+      ].join("\n");
+    }
+
+    async function copyReport() {
+      const report = buildReport();
+      if (!report) return;
+
+      function copyWithSelection(text) {
+        const fallback = document.createElement("textarea");
+        fallback.value = text;
+        fallback.setAttribute("readonly", "");
+        fallback.style.position = "fixed";
+        fallback.style.left = "-9999px";
+        fallback.style.top = "0";
+        document.body.appendChild(fallback);
+        fallback.focus();
+        fallback.select();
+        const ok = document.execCommand("copy");
+        fallback.remove();
+        return ok;
       }
 
-      renderDiagnosisResult(localFallbackDiagnose(values));
-      showFallbackIndicator();
+      let copied = copyWithSelection(report);
+
+      if (!copied && navigator.clipboard) {
+        try {
+          await navigator.clipboard.writeText(report);
+          copied = true;
+        } catch (err) {
+          copied = false;
+        }
+      }
+
+      toast.textContent = copied ? "已复制，可粘贴到复盘文档" : "复制失败，请稍后重试";
+      toast.classList.add("visible");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("visible"), 1600);
     }
 
     function clearInputs() {
@@ -1282,26 +1278,12 @@
       Object.values(fields).forEach(field => {
         field.value = "";
       });
-      guideBanner.classList.remove("alert");
-      guideBanner.textContent = "如果当前任务还很模糊，先用上面的输入框生成六问初稿；如果你已经清楚自己的任务，也可以直接填写下面六问。";
+      questionGroups.hidden = true;
+      emptyState.hidden = false;
+      resultState.hidden = true;
+      lastDiagnosis = null;
       hideFallbackIndicator();
-      resetDiagnosisState();
-    }
-
-    function fillExample() {
-      beginnerTask.value = "写一份行业研究初稿";
-      fillFromStarter(beginnerTask.value);
-      guideBanner.textContent = "已加载一组研究示例。你可以直接点击“生成诊断”，观察系统如何定位问题层级。";
-    }
-
-    function generateStarterFlow() {
-      const raw = beginnerTask.value.trim();
-      if (!raw) {
-        guideBanner.classList.add("alert");
-        guideBanner.textContent = "请先输入一句真实任务，再生成六问初稿。";
-        return;
-      }
-      fillFromStarter(raw);
+      setStatus("先输入一句真实任务，生成六问初稿后再修正细节。");
     }
 
     document.getElementById("jumpToInputBtn").addEventListener("click", () => {
@@ -1309,22 +1291,14 @@
     });
     document.getElementById("exampleBtn").addEventListener("click", fillExample);
     document.getElementById("generateFlowBtn").addEventListener("click", generateStarterFlow);
+    document.getElementById("showQuestionsBtn").addEventListener("click", () => {
+      showQuestionGroups();
+      setStatus("已展开六问。你可以直接填写，也可以回到上方生成初稿。");
+      questionGroups.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
     document.getElementById("diagnoseBtn").addEventListener("click", diagnoseWithApi);
     document.getElementById("resetBtn").addEventListener("click", clearInputs);
-
-    canvas.addEventListener("mousemove", event => {
-      const hovered = getHoveredNode(event);
-      if (hovered) {
-        showCanvasTooltip(hovered.key, event.clientX, event.clientY);
-      } else {
-        hideCanvasTooltip();
-      }
-    });
-    canvas.addEventListener("mouseleave", hideCanvasTooltip);
-    window.addEventListener("resize", resizeCanvasForDpi);
-
-    resizeCanvasForDpi();
-    resetDiagnosisState();
+    document.getElementById("copyReportBtn").addEventListener("click", copyReport);
   </script>
 </body>
 </html>
