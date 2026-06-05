@@ -1246,8 +1246,10 @@
         fallback.value = text;
         fallback.setAttribute("readonly", "");
         fallback.style.position = "fixed";
-        fallback.style.opacity = "0";
+        fallback.style.left = "-9999px";
+        fallback.style.top = "0";
         document.body.appendChild(fallback);
+        fallback.focus();
         fallback.select();
         const ok = document.execCommand("copy");
         fallback.remove();
