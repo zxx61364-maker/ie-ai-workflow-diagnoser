@@ -1241,21 +1241,28 @@
       const report = buildReport();
       if (!report) return;
 
-      let copied = false;
-
-      try {
-        await navigator.clipboard.writeText(report);
-        copied = true;
-      } catch (err) {
+      function copyWithSelection(text) {
         const fallback = document.createElement("textarea");
-        fallback.value = report;
+        fallback.value = text;
         fallback.setAttribute("readonly", "");
         fallback.style.position = "fixed";
         fallback.style.opacity = "0";
         document.body.appendChild(fallback);
         fallback.select();
-        copied = document.execCommand("copy");
+        const ok = document.execCommand("copy");
         fallback.remove();
+        return ok;
+      }
+
+      let copied = copyWithSelection(report);
+
+      if (!copied && navigator.clipboard) {
+        try {
+          await navigator.clipboard.writeText(report);
+          copied = true;
+        } catch (err) {
+          copied = false;
+        }
       }
 
       toast.textContent = copied ? "已复制，可粘贴到复盘文档" : "复制失败，请稍后重试";
