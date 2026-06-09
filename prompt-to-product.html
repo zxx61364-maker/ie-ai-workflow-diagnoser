@@ -252,9 +252,16 @@ body{background:var(--bg);min-height:100vh}
 .pui-btn.pri{background:linear-gradient(135deg,var(--blue),var(--cyan));color:#060d17}
 .pui-btn.sec{background:rgba(255,255,255,0.07);color:var(--text);border:1px solid rgba(255,255,255,0.12)}
 .pui-status{font-size:var(--fxs);line-height:1.5;color:var(--muted);padding:8px 12px;border-radius:10px;background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.05)}
-.pui-canvas{background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:14px;display:grid;place-items:center;font-size:var(--fxs);color:var(--faint);min-height:140px;text-align:center;position:relative;overflow:hidden}
+.pui-canvas{background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:16px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;font-size:var(--fxs);color:var(--faint);min-height:140px;text-align:left;position:relative;overflow:hidden;gap:10px}
+.result-preview{display:flex;flex-direction:column;gap:10px;width:100%}
+.preview-badge{display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.28);color:var(--amber);font-size:var(--fxs);font-weight:700}
+.preview-problem{font-size:var(--fmd);font-weight:800;line-height:1.35;color:var(--text)}
+.preview-next{font-size:var(--fsm);line-height:1.6;color:var(--muted)}
+.preview-next strong{display:block;color:var(--cyan);font-size:var(--fmd);line-height:1.35;margin-top:2px}
+.preview-meta{display:flex;flex-wrap:wrap;gap:8px}
+.preview-meta span{padding:4px 8px;border-radius:999px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);font-size:var(--fxs);color:var(--faint)}
 
-.mini-flow{display:flex;gap:2px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:10px;font-weight:700}
+.mini-flow{display:flex;gap:2px;align-items:center;justify-content:flex-start;flex-wrap:wrap;font-size:10px;font-weight:700}
 .mf-node{padding:2px 6px;border-radius:5px;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.05);white-space:nowrap}
 .mf-node.mw{border-color:rgba(245,158,11,0.65);background:rgba(245,158,11,0.12);color:var(--amber)}
 .mf-node.md{border-color:rgba(239,68,68,0.65);background:rgba(239,68,68,0.12);color:var(--red)}
@@ -328,39 +335,39 @@ body{background:var(--bg);min-height:100vh}
   <!-- ═══════ ACT 2: SIX QUESTIONS ═══════ -->
   <div class="scene" id="act2">
     <div class="a2-inner">
-      <div class="a2-title" id="a2title">六问诊断舱 · 任务拆解</div>
+      <div class="a2-title" id="a2title">六问诊断舱 · 先把任务说清楚</div>
       <div class="sq-grid" id="sqGrid">
-        <div class="sq-card" data-sq="0"><div class="sq-num">Q1</div><div class="sq-q">任务是什么？</div><div class="sq-a">求职管理软件 MVP — 先做最小可用版本，聚焦求职者端核心流程。</div></div>
-        <div class="sq-card" data-sq="1"><div class="sq-num">Q2</div><div class="sq-q">流程如何拆？</div><div class="sq-a">目标用户 → 痛点梳理 → 功能优先级 → 数据字段 → 页面流程 → 验收标准。</div></div>
-        <div class="sq-card" data-sq="2"><div class="sq-num">Q3</div><div class="sq-q">每步谁做？</div><div class="sq-a">人定边界、判优先级、验收结果；AI 拆结构、出清单、生成草稿。</div></div>
-        <div class="sq-card" data-sq="3"><div class="sq-num">Q4</div><div class="sq-q">交接标准是什么？</div><div class="sq-a">输入：用户场景 + 痛点 + 边界。输出：功能清单 + 字段表 + 验收点。</div></div>
-        <div class="sq-card" data-sq="4"><div class="sq-num">Q5</div><div class="sq-q">哪里有浪费？</div><div class="sq-a">范围过大 · 输出跑偏 · 反复返工 · 验收不清 — 四个浪费点全部命中。</div></div>
-        <div class="sq-card" data-sq="5"><div class="sq-num">Q6</div><div class="sq-q">如何标准化？</div><div class="sq-a">沉淀需求检查表 · MVP 功能筛选 SOP · 验收零件卡，可跨任务复用。</div></div>
+        <div class="sq-card" data-sq="0"><div class="sq-num">Q1</div><div class="sq-q">任务是什么？</div><div class="sq-a">先做一个面向求职者的最小工具，帮助用户整理岗位、简历和投递跟进。</div></div>
+        <div class="sq-card" data-sq="1"><div class="sq-num">Q2</div><div class="sq-q">流程如何拆？</div><div class="sq-a">明确目标 → 准备资料 → 拆子任务 → AI 生成初稿 → 人工判断 → 修正复盘。</div></div>
+        <div class="sq-card" data-sq="2"><div class="sq-num">Q3</div><div class="sq-q">每步谁做？</div><div class="sq-a">我负责目标、判断和验收；AI 负责整理信息、生成初稿和给出备选方案。</div></div>
+        <div class="sq-card" data-sq="3"><div class="sq-num">Q4</div><div class="sq-q">交接标准是什么？</div><div class="sq-a">输入前要有目标用户、约束和阶段；输出后至少要有功能清单、字段表和通过标准。</div></div>
+        <div class="sq-card" data-sq="4"><div class="sq-num">Q5</div><div class="sq-q">哪里有浪费？</div><div class="sq-a">一上来就让 AI 做完整产品、反复返工、来回补上下文、结果总是漂移。</div></div>
+        <div class="sq-card" data-sq="5"><div class="sq-num">Q6</div><div class="sq-q">如何标准化？</div><div class="sq-a">沉淀需求澄清清单、功能拆解模板、验收检查表和复盘记录。</div></div>
       </div>
     </div>
   </div>
 
-  <!-- ═══════ ACT 3: FLOW DIAGNOSIS ═══════ -->
+  <!-- ═══════ ACT 3: WORKBENCH FLOW ═══════ -->
   <div class="scene" id="act3">
     <div class="a3-inner">
-      <div class="a3-title" id="a3title">六问驱动流程诊断</div>
-      <div class="scan-label" id="scanLabel">规则扫描中…</div>
+      <div class="a3-title" id="a3title">当前主流程：描述任务 → 补全六问 → 查看结论</div>
+      <div class="scan-label" id="scanLabel">先生成六问初稿…</div>
       <div class="flow-box" id="flowBox">
         <div id="scan-beam"></div>
         <div class="flow-row" id="flowRow">
-          <div class="fn" data-fn="task">任务定义<span class="fn-sub">Step 1</span></div>
-          <div class="fn" data-fn="context">上下文准备<span class="fn-sub">Step 2</span></div>
-          <div class="fn" data-fn="instruction">指令输入<span class="fn-sub">Step 3</span></div>
-          <div class="fn" data-fn="output">AI 输出<span class="fn-sub">Step 4</span></div>
-          <div class="fn" data-fn="judgment">人工判断<span class="fn-sub">Step 5</span></div>
-          <div class="fn" data-fn="review">修正复盘<span class="fn-sub">Step 6</span></div>
+          <div class="fn" data-fn="task">一句话任务输入<span class="fn-sub">Start</span></div>
+          <div class="fn" data-fn="context">生成六问初稿<span class="fn-sub">Action</span></div>
+          <div class="fn" data-fn="instruction">目标与流程<span class="fn-sub">Group A</span></div>
+          <div class="fn" data-fn="output">分工与验收<span class="fn-sub">Group B</span></div>
+          <div class="fn" data-fn="judgment">浪费与沉淀<span class="fn-sub">Group C</span></div>
+          <div class="fn" data-fn="review">生成诊断<span class="fn-sub">Action</span></div>
         </div>
       </div>
       <div class="rule-strip" id="ruleStrip">
-        <span class="rt w" id="r01">R01 任务定义过短</span>
-        <span class="rt d" id="r02">R02 交接标准缺失</span>
-        <span class="rt w" id="r05">R05 指令或输出格式问题</span>
-        <span class="rt w" id="r03">R03 缺少复盘沉淀</span>
+        <span class="rt w" id="r01">描述任务</span>
+        <span class="rt w" id="r02">补全六问</span>
+        <span class="rt w" id="r05">查看结论</span>
+        <span class="rt w" id="r03">复制诊断报告</span>
       </div>
     </div>
   </div>
@@ -374,29 +381,36 @@ body{background:var(--bg);min-height:100vh}
       </div>
       <div class="pui-body">
         <div class="pui-left">
-          <textarea class="pui-input" id="puiInput" placeholder="我想用 AI 做什么？" readonly>我想做一个求职软件</textarea>
+          <textarea class="pui-input" id="puiInput" placeholder="我想用 AI 做什么？" readonly>我想做一个求职管理工具，帮助用户整理岗位、简历和投递跟进。</textarea>
           <div class="pui-btns">
-            <button class="pui-btn pri" id="puiBtnGen">生成初版流程</button>
+            <button class="pui-btn pri" id="puiBtnGen">生成六问初稿</button>
             <button class="pui-btn sec" id="puiBtnDiag">生成诊断</button>
           </div>
-          <div class="pui-status" id="puiStatus">六问已自动填充 · 点击"生成诊断"查看结果</div>
+          <div class="pui-status" id="puiStatus">先生成六问初稿，再按 3 组修正后生成诊断</div>
         </div>
         <div class="pui-canvas" id="puiCanvas">
-          <span id="canvasMsg">流程 Canvas — 等待诊断</span>
+          <span id="canvasMsg">右侧结果区会优先显示问题层级、关键问题和下一步动作</span>
+          <div class="result-preview">
+            <div class="preview-badge">流程层</div>
+            <div class="preview-problem">关键问题：人机分工不清</div>
+            <div class="preview-next">下一步动作<strong>先拆分工</strong></div>
+            <div class="preview-meta">
+              <span>置信度：0.78</span>
+              <span>来源：目标与流程 + 分工与验收</span>
+            </div>
+          </div>
           <div class="mini-flow" id="miniFlow">
-            <span class="mf-node mw">任务定义</span><span class="mf-arr">→</span>
-            <span class="mf-node">上下文</span><span class="mf-arr">→</span>
-            <span class="mf-node md">指令输入</span><span class="mf-arr">→</span>
-            <span class="mf-node mw">AI 输出</span><span class="mf-arr">→</span>
-            <span class="mf-node md">人工判断</span><span class="mf-arr">→</span>
-            <span class="mf-node md">修正复盘</span>
+            <span class="mf-node mw">查看诊断依据</span><span class="mf-arr">→</span>
+            <span class="mf-node">查看诊断路径</span><span class="mf-arr">→</span>
+            <span class="mf-node md">查看系统边界</span><span class="mf-arr">→</span>
+            <span class="mf-node mw">复制诊断报告</span>
           </div>
         </div>
       </div>
       <div class="pui-results" id="puiResults">
-        <div class="prc" id="prc1"><h3>当前问题层级</h3><div class="big" style="color:#f59e0b">流程层 + 指令层 + 复盘层</div><p>跨三层问题 — 不仅是提示词，任务定义、交接和复盘都需关注。</p></div>
-        <div class="prc" id="prc2"><h3>关键风险点</h3><div class="big" style="color:#ef4444">范围过大 / 反复返工 / 验收不清</div><p>三个浪费类型同时命中，需优先补齐流程骨架再优化局部。</p></div>
-        <div class="prc" id="prc3"><h3>下一步建议</h3><div class="big" style="color:#22d3bb">先补交接标准，再优化提示词</div><p>不要急着改 prompt，先把输入/输出验收点写清楚，流程稳了再调指令。</p></div>
+        <div class="prc" id="prc1"><h3>查看诊断依据</h3><div class="big" style="color:#f59e0b">为什么这样判断</div><p>系统先看目标是否清楚、流程是否可拆，再判断人机分工和验收字段是否足够支撑执行。</p></div>
+        <div class="prc" id="prc2"><h3>查看诊断路径</h3><div class="big" style="color:#ef4444">方法论退到辅助位</div><p>诊断路径只用于解释系统如何定位层级，不再像旧版那样占据主舞台。</p></div>
+        <div class="prc" id="prc3"><h3>查看系统边界</h3><div class="big" style="color:#22d3bb">先给结论，再给细节</div><p>AI 负责归纳和提示，人负责判断与验收；需要留出复制诊断报告的出口，方便进入下一轮执行。</p></div>
       </div>
     </div>
   </div>
@@ -404,10 +418,10 @@ body{background:var(--bg);min-height:100vh}
   <!-- ═══════ FINALE ═══════ -->
   <div id="finale">
     <div class="fin-content">
-      <h1>AI 工作流诊断器</h1>
-      <div class="fin-sub">把模糊任务变成可诊断流程<br><em>先诊断流程，再优化提示词</em></div>
+      <h1>当前主线：描述任务 → 补全六问 → 查看结论</h1>
+      <div class="fin-sub">V2 UI 工作台已并入 master，roles / handoff 的既有增强仍保留在主线<br><em>下一步先做人工验收和稳定性确认</em></div>
       <div class="fin-tags">
-        <span class="fin-tag">动作分析</span><span class="fin-tag">标准作业</span><span class="fin-tag">浪费消除</span><span class="fin-tag">六问诊断</span>
+        <span class="fin-tag">V1 收口</span><span class="fin-tag">V2 UI 已合并</span><span class="fin-tag">roles 保留</span><span class="fin-tag">handoff 保留</span>
       </div>
     </div>
   </div>
@@ -415,20 +429,22 @@ body{background:var(--bg);min-height:100vh}
   <!-- ═══════ CONTROLS ═══════ -->
   <div id="ctrls">
     <button class="ctrl" id="ctrlAuto" title="自动播放">▶ Auto Play</button>
+    <button class="ctrl" id="ctrlMusic" title="背景音乐">♪ 音乐</button>
     <button class="ctrl" id="ctrlReset" title="回到顶部">⟳ 重置</button>
   </div>
 
-  <!-- Mapping label (sixq → flow nodes) -->
+  <!-- Mapping label (sixq → workbench) -->
   <div id="mappingLabel" style="position:absolute;z-index:25;pointer-events:none;
     left:50%;top:50%;transform:translate(-50%,-50%);
     font-size:var(--flg);font-weight:800;color:var(--cyan);
     text-align:center;opacity:0;text-shadow:0 0 24px rgba(34,211,187,0.4);">
-    六问输入 → 流程节点定位
+    六问输入 → 诊断工作台
   </div>
   <!-- Mapping beams container -->
   <div id="mappingBeams" style="position:absolute;inset:0;z-index:27;pointer-events:none"></div>
 </div><!-- /stage -->
 
+<audio id="bgm" src="./assets/bgm.mp3" preload="auto" loop></audio>
 <div id="scroll-spacer"></div>
 
 <script>
@@ -439,6 +455,7 @@ body{background:var(--bg);min-height:100vh}
 
   /* ── STATE ── */
   let autoPlaying=false,autoRaf=null;
+  let musicEnabled=false;
   const AUTO_DURATION=130;
   let lastKnownProgress=0;
   let lightDots=[],bubbleOrigins=[],mappingBeams=[];
@@ -447,8 +464,9 @@ body{background:var(--bg);min-height:100vh}
 
   /* ── ELEMENT REFS ── */
   const stage=$('stage'),spacer=$('scroll-spacer');
+  const bgm=$('bgm');
   const pbar=$('pbar'),tcode=$('tcode'),phaseLabel=$('phase-label');
-  const ctrlAuto=$('ctrlAuto'),ctrlReset=$('ctrlReset');
+  const ctrlAuto=$('ctrlAuto'),ctrlMusic=$('ctrlMusic'),ctrlReset=$('ctrlReset');
   const act1=$('act1'),act2=$('act2'),act3=$('act3'),act4=$('act4'),finale=$('finale');
   const cbs=QA('.cb'),w1=$('w1'),w2=$('w2'),w3=$('w3'),w4=$('w4'),sphere=$('sphere');
   const a2title=$('a2title'),sqCards=QA('.sq-card'),sqQs=QA('.sq-q'),sqAs=QA('.sq-a');
@@ -475,6 +493,41 @@ body{background:var(--bg);min-height:100vh}
   }
   function sceneActive(el){setSceneVis(el,'visible','1','10')}
   function sceneHidden(el){setSceneVis(el,'hidden','0','0')}
+
+  /* ── MUSIC ── */
+  function updateMusicButton(){
+    if(!ctrlMusic)return;
+    ctrlMusic.textContent=musicEnabled?'♫ 音乐开':'♪ 音乐关';
+    ctrlMusic.classList.toggle('playing',musicEnabled);
+  }
+  function syncMusicToProgress(p){
+    if(!bgm||!musicEnabled)return;
+    if(p>0.94){
+      const fade=Math.min(1,(p-0.94)/0.06);
+      bgm.volume=0.32-(fade*0.20);
+    }else{
+      bgm.volume=0.32;
+    }
+  }
+  async function setMusicEnabled(next){
+    musicEnabled=next;
+    if(musicEnabled){
+      try{
+        bgm.volume=0.32;
+        await bgm.play();
+      }catch(err){
+        console.warn('音乐播放被浏览器拦截，需要用户再次点击页面或音乐按钮',err);
+        musicEnabled=false;
+      }
+    }else{
+      bgm.pause();
+    }
+    updateMusicButton();
+    syncMusicToProgress(lastKnownProgress);
+  }
+  function toggleMusic(){
+    void setMusicEnabled(!musicEnabled);
+  }
 
   /* ── LIGHT DOTS ── */
   function clearLightDots(){lightDots.forEach(d=>d.remove());lightDots=[];}
@@ -517,6 +570,7 @@ body{background:var(--bg);min-height:100vh}
   function render(p){
     p=clamp(p,0,1);lastKnownProgress=p;
     pbar.style.width=(p*100)+'%';tcode.textContent=fmtTime(p*AUTO_DURATION);
+    syncMusicToProgress(p);
 
     /* ═══════ ACT 1: CHAOS (0.00–0.20) ═══════ */
     if(p<0.18)sceneActive(act1);
@@ -638,17 +692,18 @@ body{background:var(--bg);min-height:100vh}
       });
     }
 
-    /* ═══════ MAPPING ZONE: SIXQ → FLOW (0.46–0.56) ═══════ */
+    /* ═══════ MAPPING ZONE: SIXQ → WORKBENCH (0.46–0.56) ═══════ */
     mappingLabel.style.opacity=String(clamp(zone(p,0.465,0.480),0,1));
 
     const bStart=0.480;
     if(p>=bStart&&p<bStart+0.075&&!mappingBeamsShown){
       const beamDefs=[
-        {card:0,fn:'task',label:'Q1'},{card:1,fn:'context',label:'Q2'},
-        {card:2,fn:'output',label:'Q3'},{card:2,fn:'judgment',label:'Q3'},
-        {card:3,fn:'context',label:'Q4'},{card:3,fn:'judgment',label:'Q4'},
-        {card:4,fn:'instruction',label:'Q5'},{card:4,fn:'output',label:'Q5'},{card:4,fn:'review',label:'Q5'},
-        {card:5,fn:'review',label:'Q6'},
+        {card:0,fn:'task',label:'Q1'},{card:0,fn:'context',label:'Q1'},
+        {card:1,fn:'instruction',label:'Q2'},{card:1,fn:'review',label:'Q2'},
+        {card:2,fn:'output',label:'Q3'},
+        {card:3,fn:'output',label:'Q4'},{card:3,fn:'review',label:'Q4'},
+        {card:4,fn:'judgment',label:'Q5'},
+        {card:5,fn:'judgment',label:'Q6'},{card:5,fn:'review',label:'Q6'},
       ];
       beamDefs.forEach((def,i)=>{
         const t0=bStart+i*0.007;
@@ -665,7 +720,7 @@ body{background:var(--bg);min-height:100vh}
       });
       mappingBeamsShown=true;
     }
-    if(p>=0.548&&p<0.558){mappingLabel.textContent='六问输入 → 流程节点定位';mappingLabel.style.opacity='1'}
+    if(p>=0.548&&p<0.558){mappingLabel.textContent='六问输入 → 诊断工作台';mappingLabel.style.opacity='1'}
     if(p>=0.555){
       const fz=zone(p,0.555,0.565);
       mappingBeams.forEach(b=>{if(b.beam)b.beam.style.opacity=String(clamp(1-fz,0,1));if(b.tip)b.tip.style.opacity=String(clamp(1-fz,0,1));if(b.badge)b.badge.style.opacity=String(clamp(1-fz,0,1))});
@@ -673,7 +728,7 @@ body{background:var(--bg);min-height:100vh}
     }
 
     if(!mappingDotsSpawned&&p>=0.550&&p<0.565){
-      const sMaps=[{card:0,fns:['task']},{card:1,fns:['task','context','instruction']},{card:2,fns:['output','judgment']},{card:3,fns:['context','judgment']},{card:4,fns:['instruction','output','review']},{card:5,fns:['review']}];
+      const sMaps=[{card:0,fns:['task','context']},{card:1,fns:['instruction','review']},{card:2,fns:['output']},{card:3,fns:['output','review']},{card:4,fns:['judgment']},{card:5,fns:['judgment','review']}];
       sMaps.forEach(m=>{const cel=sqCards[m.card];if(!cel)return;const cr=cel.getBoundingClientRect();m.fns.forEach(fk=>{const nel=Q('[data-fn="'+fk+'"]');if(!nel)return;const nr=nel.getBoundingClientRect();const dot=spawnLightDot(cr.left+cr.width/2,cr.top+cr.height/2,nr.left+nr.width/2,nr.top+nr.height/2);dot.dataset.sx=cr.left+cr.width/2;dot.dataset.sy=cr.top+cr.height/2;dot.dataset.ex=nr.left+nr.width/2;dot.dataset.ey=nr.top+nr.height/2;dot.style.opacity='0'})});
       mappingDotsSpawned=true;
     }
@@ -681,9 +736,9 @@ body{background:var(--bg);min-height:100vh}
     const ldz=zone(p,0.550,0.575);
     lightDots.forEach(d=>{const sx=+d.dataset.sx,sy=+d.dataset.sy,ex=+d.dataset.ex,ey=+d.dataset.ey;const t=smoothstep(clamp((ldz-0.3)*1.5,0,1));d.style.left=lerp(sx,ex,t)+'px';d.style.top=lerp(sy,ey,t)+'px';d.style.opacity=String(clamp(ldz>0&&ldz<1?clamp(ldz<0.3?ldz/0.3:ldz>0.85?(1-ldz)/0.15:1,0,1):0,0,1))});
 
-    if(p<0.46||p>=0.57){if(mappingBeamsShown){clearMappingBeams();mappingDotsSpawned=false;clearLightDots()}mappingLabel.style.opacity='0';mappingLabel.textContent='六问输入 → 流程节点定位'}
+    if(p<0.46||p>=0.57){if(mappingBeamsShown){clearMappingBeams();mappingDotsSpawned=false;clearLightDots()}mappingLabel.style.opacity='0';mappingLabel.textContent='六问输入 → 诊断工作台'}
 
-    /* ═══════ ACT 3: FLOW DIAGNOSIS (0.56–0.78) ═══════ */
+    /* ═══════ ACT 3: WORKBENCH FLOW (0.56–0.78) ═══════ */
     if(p>=0.56&&p<0.76)sceneActive(act3);
     else if(p>=0.76&&p<0.78){const ez=zone(p,0.76,0.78);setSceneVis(act3,'visible',String(1-ez),'5','blur('+(ez*10)+'px)','scale('+(1+ez*0.05)+')')}
     else sceneHidden(act3);
@@ -692,8 +747,8 @@ body{background:var(--bg);min-height:100vh}
       a3title.style.opacity=String(clamp(zone(p,0.565,0.580),0,1));
       flowNodes.forEach((n,i)=>{const nz=zone(p,0.580+i*0.016,0.580+i*0.016+0.025);n.style.opacity=String(clamp(nz,0,1));n.style.transform='translateY('+((1-clamp(nz,0,1))*10)+'px)'});
 
-      if(p>=0.62&&p<0.69){scanLabel.style.opacity='1';scanLabel.style.color='var(--cyan)';scanLabel.textContent='规则扫描中…'}
-      else if(p>=0.69&&p<0.78){scanLabel.style.opacity='1';scanLabel.style.color='var(--amber)';scanLabel.textContent='规则命中'}
+      if(p>=0.62&&p<0.69){scanLabel.style.opacity='1';scanLabel.style.color='var(--cyan)';scanLabel.textContent='先生成六问初稿…'}
+      else if(p>=0.69&&p<0.78){scanLabel.style.opacity='1';scanLabel.style.color='var(--amber)';scanLabel.textContent='三组输入已就位'}
       else scanLabel.style.opacity='0';
 
       if(p>=0.63&&p<0.69){scanBeam.style.opacity='1';scanBeam.style.top=(8+zone(p,0.63,0.69)*84)+'%'}
@@ -703,9 +758,9 @@ body{background:var(--bg);min-height:100vh}
       else{flowBox.style.transform='none';flowBox.style.opacity='1'}
 
       const rules=[r01,r02,r05,r03];
-      const rNodes=[['task'],['judgment','context'],['instruction','output'],['review']];
+      const rNodes=[['task','context'],['instruction','output','judgment'],['review'],['review']];
       const rTimes=[0.695,0.715,0.735,0.755];
-      const rKlasses=[['warn'],['bad','warn'],['bad','warn'],['bad']];
+      const rKlasses=[['warn'],['warn'],['warn'],['warn']];
       rules.forEach((rel,i)=>{const rz=zone(p,rTimes[i],rTimes[i]+0.012);rel.style.opacity=String(clamp(rz,0,1));rel.style.transform='translateX('+((1-clamp(rz,0,1))*10)+'px)'});
       flowNodes.forEach(n=>n.classList.remove('warn','bad','ripple'));
       rules.forEach((rel,i)=>{if(p>=rTimes[i])rNodes[i].forEach(fk=>{const node=Q('[data-fn="'+fk+'"]');if(node){const kls=rKlasses[i][0]||'warn';if(!node.classList.contains(kls)){node.classList.add(kls);node.classList.add('ripple');setTimeout(()=>node.classList.remove('ripple'),700)}}})});
@@ -721,7 +776,7 @@ body{background:var(--bg);min-height:100vh}
       productUI.style.opacity=String(clamp(uiz,0,1));productUI.style.transform='scale('+lerp(0.94,1,smoothstep(uiz))+')';
       if(p>=0.810){canvasMsg.style.display='none';miniFlow.style.opacity='1'}else{canvasMsg.style.display='';miniFlow.style.opacity='0'}
       if(p>=0.83&&p<0.85){puiBtnGen.style.opacity='0.4';puiBtnGen.style.boxShadow='0 0 14px rgba(77,201,246,0.4)'}else{puiBtnGen.style.opacity='';puiBtnGen.style.boxShadow=''}
-      if(p>=0.85){puiBtnDiag.style.opacity='0.4';puiStatus.textContent='诊断完成 · 查看下方结果';const mfn=QA('.mf-node');mfn.forEach(n=>{n.classList.remove('mw','md')});if(mfn[0])mfn[0].classList.add('mw');if(mfn[2])mfn[2].classList.add('md');if(mfn[3])mfn[3].classList.add('mw');if(mfn[4])mfn[4].classList.add('md');if(mfn[5])mfn[5].classList.add('md')}else{puiBtnDiag.style.opacity='';puiStatus.textContent='六问已自动填充 · 点击"生成诊断"查看结果'}
+      if(p>=0.85){puiBtnDiag.style.opacity='0.4';puiStatus.textContent='诊断完成 · 结论优先显示，细节折叠展开';const mfn=QA('.mf-node');mfn.forEach(n=>{n.classList.remove('mw','md')});if(mfn[0])mfn[0].classList.add('mw');if(mfn[2])mfn[2].classList.add('md');if(mfn[3])mfn[3].classList.add('mw')}else{puiBtnDiag.style.opacity='';puiStatus.textContent='先生成六问初稿，再按 3 组修正后生成诊断'}
       [prc1,prc2,prc3].forEach((rc,i)=>{const rStart=[0.865,0.890,0.915][i];const rz=zone(p,rStart,rStart+0.025);rc.style.opacity=String(clamp(rz,0,1));rc.style.transform='translateY('+((1-clamp(rz,0,1))*16)+'px) scale('+lerp(0.92,1,clamp(rz,0,1))+')'});
     }
 
@@ -731,9 +786,9 @@ body{background:var(--bg);min-height:100vh}
 
     if(p<0.20)phaseLabel.textContent='Act 1 · 失控';
     else if(p<0.46)phaseLabel.textContent='Act 2 · 拆解';
-    else if(p<0.56)phaseLabel.textContent='六问 → 流程节点映射';
-    else if(p<0.78)phaseLabel.textContent='Act 3 · 诊断';
-    else if(p<0.94)phaseLabel.textContent='Act 4 · 真实产品';
+    else if(p<0.56)phaseLabel.textContent='六问 → 工作台';
+    else if(p<0.78)phaseLabel.textContent='Act 3 · 主流程';
+    else if(p<0.94)phaseLabel.textContent='Act 4 · 查看结论';
     else phaseLabel.textContent='';
     phaseLabel.classList.toggle('on',p>0.003);
   }
@@ -743,13 +798,26 @@ body{background:var(--bg);min-height:100vh}
 
   /* ── AUTO PLAY ── */
   function startAutoPlay(){
+    if(!musicEnabled)void setMusicEnabled(true);
     autoPlaying=true;ctrlAuto.textContent='⏸ Pause';ctrlAuto.classList.add('playing');
     const ts=Math.max(1,spacer.offsetHeight-window.innerHeight);
-    function step(){if(!autoPlaying){autoRaf=null;return}const cp=getProgress();if(cp>=1){stopAutoPlay();render(1);return}window.scrollBy(0,ts/AUTO_DURATION/60);render(getProgress());autoRaf=requestAnimationFrame(step)}
+    const pxPerSecond=ts/AUTO_DURATION;
+    let lastFrameTime=null;
+    function step(now){
+      if(!autoPlaying){autoRaf=null;lastFrameTime=null;return}
+      const cp=getProgress();
+      if(cp>=1){stopAutoPlay();render(1);lastFrameTime=null;return}
+      if(lastFrameTime===null){lastFrameTime=now}
+      const deltaSeconds=Math.min(0.05,Math.max(0,(now-lastFrameTime)/1000));
+      lastFrameTime=now;
+      window.scrollBy(0,pxPerSecond*deltaSeconds);
+      render(getProgress());
+      autoRaf=requestAnimationFrame(step)
+    }
     autoRaf=requestAnimationFrame(step);
   }
   function stopAutoPlay(){autoPlaying=false;ctrlAuto.textContent='▶ Auto Play';ctrlAuto.classList.remove('playing');if(autoRaf){cancelAnimationFrame(autoRaf);autoRaf=null}}
-  function toggleAutoPlay(){autoPlaying?stopAutoPlay():startAutoPlay()}
+  function toggleAutoPlay(){if(autoPlaying)stopAutoPlay();else startAutoPlay()}
 
   function resetAll(){
     stopAutoPlay();clearLightDots();clearMappingBeams();mappingDotsSpawned=false;
@@ -762,7 +830,7 @@ body{background:var(--bg);min-height:100vh}
     [r01,r02,r05,r03].forEach(r=>{r.style.opacity='';r.style.transform=''});
     canvasMsg.style.display='';miniFlow.style.opacity='0';
     puiBtnGen.style.opacity='';puiBtnGen.style.boxShadow='';puiBtnDiag.style.opacity='';
-    puiStatus.textContent='六问已自动填充 · 点击"生成诊断"查看结果';
+    puiStatus.textContent='先生成六问初稿，再按 3 组修正后生成诊断';
     [prc1,prc2,prc3].forEach(rc=>{rc.style.opacity='';rc.style.transform=''});
     flowBox.style.transform='';flowBox.style.opacity='';
     sqCards.forEach(c=>{c.classList.remove('highlight','tracing');c.style.opacity='';c.style.transform='';c.style.clipPath='';c.dataset.traced0=''});
@@ -772,22 +840,32 @@ body{background:var(--bg);min-height:100vh}
     sphere.style.transform='translate(-50%,-50%) scale(0.2)';sphere.style.filter='';
     productUI.style.opacity='';productUI.style.transform='';
     a2title.style.opacity='';a2title.style.transform='';a3title.style.opacity='';a3title.style.transform='';
-    scanLabel.style.opacity='';scanLabel.style.color='';scanLabel.textContent='规则扫描中…';
+    scanLabel.style.opacity='';scanLabel.style.color='';scanLabel.textContent='先生成六问初稿…';
     scanBeam.style.opacity='';scanBeam.style.top='10%';
-    mappingLabel.style.opacity='0';mappingLabel.textContent='六问输入 → 流程节点定位';
+    mappingLabel.style.opacity='0';mappingLabel.textContent='六问输入 → 诊断工作台';
     QA('.wtag').forEach(w=>{w.style.opacity='';w.style.transform='';w.style.filter=''});
+    if(bgm){
+      bgm.currentTime=0;
+      bgm.volume=0.32;
+      if(musicEnabled)bgm.play().catch(()=>{});
+    }
     window.scrollTo({top:0,behavior:'instant'});render(0);
   }
 
   window.addEventListener('scroll',onScroll,{passive:true});
   window.addEventListener('resize',()=>render(getProgress()),{passive:true});
-  ctrlAuto.addEventListener('click',toggleAutoPlay);ctrlReset.addEventListener('click',resetAll);
+  ctrlAuto.addEventListener('click',()=>{toggleAutoPlay()});
+  ctrlMusic.addEventListener('click',()=>{toggleMusic()});
+  ctrlReset.addEventListener('click',resetAll);
   document.addEventListener('keydown',e=>{
     if(e.code==='Space'){e.preventDefault();toggleAutoPlay()}
+    if(e.code==='KeyM'){e.preventDefault();toggleMusic()}
     if(e.code==='KeyR'){e.preventDefault();resetAll()}
     if(e.code==='ArrowRight'){e.preventDefault();window.scrollBy(0,Math.max(1,spacer.offsetHeight-window.innerHeight)*0.03)}
     if(e.code==='ArrowLeft'){e.preventDefault();window.scrollBy(0,-Math.max(1,spacer.offsetHeight-window.innerHeight)*0.03)}
   });
+  if(bgm)bgm.volume=0.32;
+  updateMusicButton();
   render(getProgress());
 })();
 </script>

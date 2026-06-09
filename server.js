@@ -1,6 +1,10 @@
-require('dotenv').config();
+const fs = require('fs');
+const path = require('path');
+const dotenv = require('dotenv');
 const express = require('express');
 
+const ENV_PATH = path.join(__dirname, '.env');
+const dotenvResult = dotenv.config({ path: ENV_PATH });
 const app = express();
 
 const PORT = process.env.PORT || 3000;
@@ -8,6 +12,7 @@ const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 const OPENAI_BASE_URL = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
 const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-4.1-mini';
 const DEBUG_LOGS = process.env.DEBUG_LOGS === '1';
+const HAS_NATIVE_FETCH = typeof fetch === 'function';
 
 const LAYERS = {
   goal: '\u76ee\u6807\u5c42',
@@ -158,6 +163,25 @@ function hasPattern(text, pattern) {
 function debugLog(message) {
   if (DEBUG_LOGS) {
     console.log(message);
+  }
+}
+
+function logStartupDiagnostics() {
+  if (dotenvResult.error) {
+    console.warn('[startup] dotenv load failed:', dotenvResult.error.message);
+  }
+
+  console.log('[startup] cwd=' + process.cwd());
+  console.log('[startup] appDir=' + __dirname);
+  console.log('[startup] envPath=' + ENV_PATH + ' exists=' + fs.existsSync(ENV_PATH));
+  console.log('[startup] OPENAI_API_KEY loaded=' + Boolean(OPENAI_API_KEY));
+  console.log('[startup] OPENAI_BASE_URL loaded=' + Boolean(process.env.OPENAI_BASE_URL));
+  console.log('[startup] OPENAI_MODEL=' + OPENAI_MODEL);
+  console.log('[startup] PORT=' + PORT);
+  console.log('[startup] node=' + process.version + ' fetchAvailable=' + HAS_NATIVE_FETCH);
+
+  if (!HAS_NATIVE_FETCH) {
+    console.warn('[startup] AI calls require Node.js 18+ because global fetch is unavailable.');
   }
 }
 
@@ -463,6 +487,10 @@ function buildUserContent(values) {
 }
 
 async function callAI(values) {
+  if (!HAS_NATIVE_FETCH) {
+    throw new Error('Global fetch is unavailable. Please use Node.js 18+.');
+  }
+
   var url = OPENAI_BASE_URL + '/chat/completions';
   var userContent = buildUserContent(values);
   var controller = new AbortController();
@@ -580,6 +608,7 @@ app.post('/api/diagnose', async function diagnoseRoute(req, res) {
 });
 
 app.listen(PORT, function onListen() {
+  logStartupDiagnostics();
   console.log('Server running at http://localhost:' + PORT);
   console.log('AI API: ' + (OPENAI_API_KEY ? 'configured (' + OPENAI_MODEL + ')' : 'NOT configured - using rule fallback'));
 });

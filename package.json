@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "六问诊断 - 本地后端调用 AI",
   "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node server.js"
   },
